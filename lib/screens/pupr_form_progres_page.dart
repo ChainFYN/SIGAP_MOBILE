@@ -71,8 +71,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     _volumeController = TextEditingController(
       text: isDisposisi ? '' : widget.task.volumeKerusakan,
     );
-    _selectedMetode =
-        (!isDisposisi && widget.task.metodePenanganan.isNotEmpty)
+    _selectedMetode = (!isDisposisi && widget.task.metodePenanganan.isNotEmpty)
         ? widget.task.metodePenanganan
         : null;
     if (_selectedMetode != null && !_metodeList.contains(_selectedMetode)) {
@@ -89,15 +88,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
       return fallback;
     }
 
-    _aspalController = TextEditingController(
-      text: initialMaterial(0, '2.8'),
-    );
-    _emulsiController = TextEditingController(
-      text: initialMaterial(1, '35'),
-    );
-    _agregatController = TextEditingController(
-      text: initialMaterial(2, '3.0'),
-    );
+    _aspalController = TextEditingController(text: initialMaterial(0, '2.8'));
+    _emulsiController = TextEditingController(text: initialMaterial(1, '35'));
+    _agregatController = TextEditingController(text: initialMaterial(2, '3.0'));
     _anggaranController = TextEditingController(
       text: isDisposisi ? '' : widget.task.spk.paguAnggaran,
     );
@@ -267,9 +260,11 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
 
   Future<void> _pilihTargetTanggal() async {
     final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day).add(
-      const Duration(days: 1),
-    );
+    final tomorrow = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).add(const Duration(days: 1));
     final picked = await showDatePicker(
       context: context,
       initialDate: tomorrow,
@@ -278,7 +273,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     );
     if (picked != null && mounted) {
       setState(() {
-        _targetSelesaiController.text = DateFormat('dd MMM yyyy').format(picked);
+        _targetSelesaiController.text = DateFormat(
+          'dd MMM yyyy',
+        ).format(picked);
       });
     }
   }
@@ -441,57 +438,79 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Header Ringkasan Tugas
-              _buildTaskHeaderCard(),
-              const SizedBox(height: 14),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = constraints.maxWidth;
+          final compact = screenWidth < 360;
+          final horizontalPadding = screenWidth < 340
+              ? 12.0
+              : compact
+              ? 14.0
+              : 16.0;
+          final maxContentWidth = screenWidth > 560 ? 560.0 : screenWidth;
 
-              // 2. Form Update Log Progres Lapangan (Stepper & Catatan)
-              _buildStepperSection(),
-              const SizedBox(height: 14),
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxContentWidth),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  16,
+                  horizontalPadding,
+                  28,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Header Ringkasan Tugas
+                      _buildTaskHeaderCard(compact: compact),
+                      const SizedBox(height: 14),
 
-              // 3. Spesifikasi Teknis (Metode, Dimensi, Material & SPK)
-              _buildSpesifikasiTeknisSection(),
-              const SizedBox(height: 14),
+                      // 2. Form Update Log Progres Lapangan (Stepper & Catatan)
+                      _buildStepperSection(compact: compact),
+                      const SizedBox(height: 14),
 
-              // 4. Komparasi Visual Pengerjaan (Kamera & Foto Warga)
-              _buildVisualComparisonSection(),
-              const SizedBox(height: 14),
+                      // 3. Spesifikasi Teknis (Metode, Dimensi, Material & SPK)
+                      _buildSpesifikasiTeknisSection(compact: compact),
+                      const SizedBox(height: 14),
 
-              // 5. Banner Offline-First (hanya saat form bisa diedit)
-              if (!_isReadOnly) ...[
-                _buildOfflineBanner(),
-                const SizedBox(height: 14),
-              ],
+                      // 4. Komparasi Visual Pengerjaan (Kamera & Foto Warga)
+                      _buildVisualComparisonSection(compact: compact),
+                      const SizedBox(height: 14),
 
-              // 6. Pesan Verifikasi Kecamatan (ACC / Tolak / Menunggu) sebelum tombol submit
-              if (widget.task.statusTugas == 'selesai' ||
-                  widget.task.statusBast != null) ...[
-                _buildKecamatanDecisionSection(),
-                const SizedBox(height: 16),
-              ],
+                      // 5. Banner Offline-First (hanya saat form bisa diedit)
+                      if (!_isReadOnly) ...[
+                        _buildOfflineBanner(),
+                        const SizedBox(height: 14),
+                      ],
 
-              // 7. Tombol Aksi
-              _buildActionButtons(),
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
+                      // 6. Pesan Verifikasi Kecamatan (ACC / Tolak / Menunggu) sebelum tombol submit
+                      if (widget.task.statusTugas == 'selesai' ||
+                          widget.task.statusBast != null) ...[
+                        _buildKecamatanDecisionSection(compact: compact),
+                        const SizedBox(height: 16),
+                      ],
+
+                      // 7. Tombol Aksi
+                      _buildActionButtons(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   // === 1. HEADER RINGKASAN TUGAS ===
-  Widget _buildTaskHeaderCard() {
+  Widget _buildTaskHeaderCard({bool compact = false}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compact ? 14 : 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -511,10 +530,12 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           Builder(
             builder: (_) {
               final isDisposisi = widget.task.statusTugas == 'disposisi';
-              final isBastAcc = widget.task.statusTugas == 'selesai' ||
+              final isBastAcc =
+                  widget.task.statusTugas == 'selesai' ||
                   widget.task.statusBast == 'DIVERIFIKASI';
               final isBastRejected = widget.task.statusBast == 'DITOLAK';
-              final isBastPending = !isBastAcc &&
+              final isBastPending =
+                  !isBastAcc &&
                   !isBastRejected &&
                   widget.task.statusBast == 'MENUNGGU_VERIFIKASI';
               final bgColor = isBastRejected
@@ -568,13 +589,16 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                   children: [
                     Icon(icon, size: 14, color: fgColor),
                     const SizedBox(width: 5),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: fgColor,
-                        letterSpacing: 0.5,
+                    Flexible(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: fgColor,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ],
@@ -585,10 +609,10 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           const SizedBox(height: 10),
           Text(
             widget.task.judul,
-            style: const TextStyle(
-              fontSize: 17,
+            style: TextStyle(
+              fontSize: compact ? 15.5 : 17,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF0F172A),
+              color: const Color(0xFF0F172A),
               height: 1.25,
             ),
           ),
@@ -601,9 +625,16 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 color: Color(0xFF64748B),
               ),
               const SizedBox(width: 4),
-              Text(
-                '${widget.task.kecamatan}, ${widget.task.kabupaten}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              Expanded(
+                child: Text(
+                  '${widget.task.kecamatan}, ${widget.task.kabupaten}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
               ),
             ],
           ),
@@ -616,9 +647,16 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 color: Color(0xFF64748B),
               ),
               const SizedBox(width: 4),
-              Text(
-                'Update Terakhir: ${widget.task.updateTerakhir}',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              Expanded(
+                child: Text(
+                  'Update Terakhir: ${widget.task.updateTerakhir}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
               ),
             ],
           ),
@@ -628,9 +666,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   }
 
   // === 2. STATUS TAHAPAN PEKERJAAN (SEQUENTIAL STEPPER) ===
-  Widget _buildStepperSection() {
+  Widget _buildStepperSection({bool compact = false}) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compact ? 14 : 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -647,20 +685,24 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Section Title
-          Row(
-            children: const [
+          const Row(
+            children: [
               Icon(
                 Icons.assignment_turned_in_outlined,
                 size: 18,
                 color: Color(0xFF2563EB),
               ),
               SizedBox(width: 8),
-              Text(
-                'Form Update Log Progres Lapangan',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  'Form Update Log Progres Lapangan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -899,9 +941,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   }
 
   // === 3. SPESIFIKASI TEKNIS ===
-  Widget _buildSpesifikasiTeknisSection() {
+  Widget _buildSpesifikasiTeknisSection({bool compact = false}) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compact ? 14 : 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -918,16 +960,20 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Spesifikasi Teknis
-          Row(
-            children: const [
+          const Row(
+            children: [
               Icon(Icons.settings_outlined, size: 18, color: Color(0xFF2563EB)),
               SizedBox(width: 8),
-              Text(
-                'Spesifikasi Teknis',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  'Spesifikasi Teknis',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -972,7 +1018,12 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               fillColor: const Color(0xFFF8FAFC),
             ),
             items: _metodeList
-                .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                .map(
+                  (m) => DropdownMenuItem(
+                    value: m,
+                    child: Text(m, overflow: TextOverflow.ellipsis),
+                  ),
+                )
                 .toList(),
             onChanged: _isReadOnly
                 ? null
@@ -1026,15 +1077,20 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'REALISASI MATERIAL TERPAKAI',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF64748B),
-                  letterSpacing: 0.5,
+              const Expanded(
+                child: Text(
+                  'REALISASI MATERIAL TERPAKAI',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF64748B),
+                    letterSpacing: 0.4,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -1063,6 +1119,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 : 'Rencana SPK: 3.2 Ton',
             controller: _aspalController,
             unit: 'Ton',
+            compact: compact,
           ),
           const SizedBox(height: 8),
 
@@ -1075,6 +1132,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 : 'Rencana SPK: 40 Liter',
             controller: _emulsiController,
             unit: 'Liter',
+            compact: compact,
           ),
           const SizedBox(height: 8),
 
@@ -1087,6 +1145,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 : 'Rencana SPK: 3.0 M³',
             controller: _agregatController,
             unit: 'M³',
+            compact: compact,
           ),
 
           const SizedBox(height: 16),
@@ -1095,15 +1154,20 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'ESTIMASI ANGGARAN & TARGET',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF64748B),
-                  letterSpacing: 0.5,
+              const Expanded(
+                child: Text(
+                  'ESTIMASI ANGGARAN & TARGET',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF64748B),
+                    letterSpacing: 0.4,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -1131,6 +1195,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                   children: [
                     const Text(
                       'Estimasi Anggaran (Rp)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -1160,11 +1226,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                         fillColor: const Color(0xFFF8FAFC),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
                         ),
                       ),
                     ),
@@ -1178,6 +1248,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                   children: [
                     const Text(
                       'Target Selesai',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -1213,11 +1285,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                         fillColor: const Color(0xFFF8FAFC),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
                         ),
                       ),
                     ),
@@ -1237,9 +1313,10 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     required String subtitle,
     required TextEditingController controller,
     required String unit,
+    bool compact = false,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
@@ -1248,13 +1325,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
       child: Row(
         children: [
           Icon(icon, size: 18, color: const Color(0xFF64748B)),
-          const SizedBox(width: 10),
+          SizedBox(width: compact ? 8 : 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -1263,6 +1342,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 ),
                 Text(
                   subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 10,
                     color: Color(0xFF64748B),
@@ -1271,8 +1352,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               ],
             ),
           ),
+          const SizedBox(width: 6),
           SizedBox(
-            width: 65,
+            width: compact ? 56 : 65,
             height: 38,
             child: TextFormField(
               controller: controller,
@@ -1295,11 +1377,13 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: compact ? 6 : 8),
           SizedBox(
-            width: 32,
+            width: compact ? 28 : 32,
             child: Text(
               unit,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
                 color: Color(0xFF64748B),
@@ -1313,9 +1397,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   }
 
   // === 4. KOMPARASI VISUAL PENGERJAAN ===
-  Widget _buildVisualComparisonSection() {
+  Widget _buildVisualComparisonSection({bool compact = false}) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compact ? 14 : 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1349,6 +1433,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                   children: [
                     const Text(
                       'Kamera Langsung Lapangan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -1394,7 +1480,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF065F46),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         child: const Text(
                                           'Ganti Foto',
@@ -1443,51 +1531,62 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                                   ),
                                 ],
                               )
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.camera_alt_outlined,
-                                    color: Color(0xFF10B981),
-                                    size: 28,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    'Ambil Foto Progres',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF065F46),
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.camera_alt_outlined,
+                                      color: Color(0xFF10B981),
+                                      size: 28,
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Kompresi Otomatis (Maks 1.2MB)',
-                                    style: TextStyle(
-                                      fontSize: 8,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF065F46),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'Wajib Kamera',
+                                    const SizedBox(height: 6),
+                                    const Text(
+                                      'Ambil Foto Progres',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 8,
-                                        color: Colors.white,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.bold,
+                                        color: Color(0xFF065F46),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    const Text(
+                                      'Kompresi Otomatis (Maks 1.2MB)',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 8,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF065F46),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'Wajib Kamera',
+                                        style: TextStyle(
+                                          fontSize: 8,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                       ),
                     ),
@@ -1495,7 +1594,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 ),
               ),
 
-              const SizedBox(width: 12),
+              SizedBox(width: compact ? 10 : 12),
 
               // Kolom Kanan: Foto Awal Lapangan (Warga)
               Expanded(
@@ -1504,6 +1603,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                   children: [
                     const Text(
                       'Foto Awal Lapangan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -1593,7 +1694,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   }
 
   // === 6. PESAN VERIFIKASI KECAMATAN (ACC / TOLAK) ===
-  Widget _buildKecamatanDecisionSection() {
+  Widget _buildKecamatanDecisionSection({bool compact = false}) {
     final statusBast = widget.task.statusBast ?? 'MENUNGGU_VERIFIKASI';
     final isAcc = statusBast == 'DIVERIFIKASI';
     final isRejected = statusBast == 'DITOLAK';
@@ -1631,14 +1732,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
         ? 'Pekerjaan perbaikan jalan telah diperiksa dan disahkan (ACC) oleh pihak Kecamatan.'
         : 'Laporan 100% telah dikirim dan sedang menunggu hasil pemeriksaan & verifikasi dari Kecamatan.';
 
-    final String message = (widget.task.catatanBast != null &&
+    final String message =
+        (widget.task.catatanBast != null &&
             widget.task.catatanBast!.trim().isNotEmpty)
         ? widget.task.catatanBast!
         : defaultMessage;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compact ? 14 : 16),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(16),
@@ -1694,11 +1796,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
             ),
             child: Text(
               message,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: textColor,
-              ),
+              style: TextStyle(fontSize: 12, height: 1.4, color: textColor),
             ),
           ),
         ],
@@ -1765,13 +1863,18 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                       color: Colors.white,
                     ),
                   )
-                : Text(
-                    _isRevision
-                        ? 'Simpan & Kirim Ulang Revisi Progres'
-                        : 'Simpan & Publikasikan Progres Lapangan',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _isRevision
+                          ? 'Simpan & Kirim Ulang Revisi Progres'
+                          : 'Simpan & Publikasikan Progres Lapangan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
           ),

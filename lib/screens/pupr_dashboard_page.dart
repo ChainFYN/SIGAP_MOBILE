@@ -291,84 +291,125 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
         top: false,
-        child: Column(
-          children: [
-            // Header & Banner PUPR
-            _buildTopHeader(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screenWidth = constraints.maxWidth;
+            final compact = screenWidth < 360;
+            final horizontalPadding = screenWidth < 340
+                ? 12.0
+                : compact
+                ? 14.0
+                : 16.0;
+            final maxContentWidth = screenWidth > 560 ? 560.0 : screenWidth;
 
-            // Konten Scrollable
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _loadTasks,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 16.0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Baris Header & Filter di Pojok Kanan Atas Isi Halaman
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Ringkasan Informasi',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
-                            ),
+            return Column(
+              children: [
+                // Nav Bar Atas PUPR (terpisah dari info Tim Lapangan 1)
+                _buildTopHeader(
+                  horizontalPadding: horizontalPadding,
+                  compact: compact,
+                ),
+
+                // Konten Scrollable
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadTasks,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxContentWidth),
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            16.0,
+                            horizontalPadding,
+                            28.0,
                           ),
-                          _buildFilterDropdown(),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Kartu Banner Tim Lapangan 1 (terpisah dari Nav Bar)
+                              _buildTimBannerCard(compact: compact),
+                              const SizedBox(height: 18),
 
-                      // Statistik KPI (3 Kartu Ringkas) - Reaktif terhadap tasksNotifier
-                      ValueListenableBuilder<List<PuprTaskModel>>(
-                        valueListenable: PuprService.tasksNotifier,
-                        builder: (context, _, _) => _buildKpiSection(),
-                      ),
-                      const SizedBox(height: 16),
+                              // Baris Header & Filter di Pojok Kanan Atas Isi Halaman
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Ringkasan Informasi',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _buildFilterDropdown(),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
 
-                      // Segmented Tabs: [ Dikerjakan ] [ Disposisi ] [ Selesai ]
-                      _buildSegmentedTabs(),
-                      const SizedBox(height: 16),
+                              // Statistik KPI (3 Kartu Ringkas) - Reaktif terhadap tasksNotifier
+                              ValueListenableBuilder<List<PuprTaskModel>>(
+                                valueListenable: PuprService.tasksNotifier,
+                                builder: (context, _, _) =>
+                                    _buildKpiSection(compact: compact),
+                              ),
+                              const SizedBox(height: 16),
 
-                      // Task List Reaktif
-                      if (_isLoading)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFF2563EB),
-                            ),
+                              // Segmented Tabs: [ Dikerjakan ] [ Disposisi ] [ Selesai ]
+                              _buildSegmentedTabs(compact: compact),
+                              const SizedBox(height: 16),
+
+                              // Task List Reaktif
+                              if (_isLoading)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 40),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                )
+                              else
+                                ValueListenableBuilder<List<PuprTaskModel>>(
+                                  valueListenable: PuprService.tasksNotifier,
+                                  builder: (context, tasks, _) {
+                                    return _buildTabContent(
+                                      tasks,
+                                      compact: compact,
+                                    );
+                                  },
+                                ),
+                            ],
                           ),
-                        )
-                      else
-                        ValueListenableBuilder<List<PuprTaskModel>>(
-                          valueListenable: PuprService.tasksNotifier,
-                          builder: (context, tasks, _) {
-                            return _buildTabContent(tasks);
-                          },
                         ),
-                      const SizedBox(height: 24),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  // === TOP HEADER & BANNER PUPR ===
-  Widget _buildTopHeader() {
+  // === TOP NAV BAR PUPR ===
+  Widget _buildTopHeader({
+    required double horizontalPadding,
+    required bool compact,
+  }) {
+    final logoSize = compact ? 32.0 : 36.0;
+    final actionSize = compact ? 36.0 : 40.0;
+
     return Container(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.only(
@@ -381,90 +422,101 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
           colors: [Color(0xFF0C146A), Color(0xFF101B93), Color(0xFF1523BC)],
         ),
       ),
-      padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 8,
-        left: 16,
-        right: 16,
-        bottom: 22,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // App Bar Row
-          Row(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            16,
+            horizontalPadding,
+            20,
+          ),
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Logo SIGAP PUPR
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(
-                      'assets/images/logo_sigap.png',
-                      width: 38,
-                      height: 38,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF59E0B),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.hardware,
-                            color: Color(0xFF0A1D37),
-                            size: 22,
-                          ),
-                        );
-                      },
+              Expanded(
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(
+                        'assets/images/logo_sigap.png',
+                        width: logoSize,
+                        height: logoSize,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: logoSize,
+                            height: logoSize,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF59E0B),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.hardware,
+                              color: const Color(0xFF0A1D37),
+                              size: compact ? 18 : 22,
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'SIGAP',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: 0.5,
-                        ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SIGAP',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: compact ? 16 : 18,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const Text(
+                            'PUPR',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFBFDBFE),
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'PUPR',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF94A3B8),
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
 
               // Action Icons: Bell & Avatar
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Stack(
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: actionSize,
+                        height: actionSize,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E3A8A).withValues(alpha: 0.4),
+                          color: Colors.white.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF334155)),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.notifications_outlined,
                           color: Colors.white,
-                          size: 20,
+                          size: compact ? 18 : 20,
                         ),
                       ),
                       Positioned(
@@ -485,17 +537,19 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   GestureDetector(
                     onTap: _showProfileModal,
                     child: Container(
-                      width: 40,
-                      height: 40,
+                      width: actionSize,
+                      height: actionSize,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E3A8A).withValues(alpha: 0.4),
+                        color: Colors.white.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF334155)),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.2),
+                        ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.account_circle_outlined,
                         color: Colors.white,
-                        size: 22,
+                        size: compact ? 20 : 22,
                       ),
                     ),
                   ),
@@ -503,58 +557,94 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
 
-          const SizedBox(height: 22),
-
-          // Banner Tim Lapangan
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                right: -20,
-                bottom: -20,
-                child: Container(
-                  width: 110,
-                  height: 110,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.04),
-                  ),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    PuprService.namaTim,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: const [
-                      Icon(
-                        Icons.location_on_outlined,
-                        color: Colors.white,
-                        size: 15,
-                      ),
-                      SizedBox(width: 4),
+  // === BANNER TIM LAPANGAN 1 (TERPISAH DARI NAV BAR) ===
+  Widget _buildTimBannerCard({required bool compact}) {
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF101B93), Color(0xFF1E3A8A)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF101B93).withValues(alpha: 0.2),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -18,
+            bottom: -24,
+            child: Container(
+              width: 110,
+              height: 110,
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(compact ? 14 : 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        PuprService.wilayah,
+                        PuprService.namaTim,
                         style: TextStyle(
-                          color: Color(0xFFCBD5E1),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                          fontSize: compact ? 19 : 22,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          height: 1.2,
                         ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: Colors.white,
+                            size: 15,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              PuprService.wilayah,
+                              style: TextStyle(
+                                color: const Color(0xFFDBEAFE),
+                                fontSize: compact ? 12 : 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ],
+                ),
+                SizedBox(width: compact ? 10 : 12),
+                Container(
+                  padding: EdgeInsets.all(compact ? 10 : 12),
+                  child: Icon(
+                    Icons.engineering_rounded,
+                    color: Colors.white,
+                    size: compact ? 24 : 28,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -607,7 +697,8 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   }
 
   // === STATISTIK KPI (3 KARTU RINGKAS) ===
-  Widget _buildKpiSection() {
+  Widget _buildKpiSection({bool compact = false}) {
+    final gap = compact ? 8.0 : 10.0;
     return Row(
       children: [
         Expanded(
@@ -615,22 +706,25 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
             title: 'DIKERJAKAN',
             value: '${PuprService.countDikerjakan}',
             subtitle: 'Tugas Aktif',
+            compact: compact,
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: gap),
         Expanded(
           child: _buildKpiCard(
             title: 'DISPOSISI',
             value: '${PuprService.countDisposisi}',
             subtitle: 'Tugas Baru',
+            compact: compact,
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: gap),
         Expanded(
           child: _buildKpiCard(
             title: 'PEKAN INI',
             value: '${PuprService.countPekanIni}',
             subtitle: 'Selesai',
+            compact: compact,
           ),
         ),
       ],
@@ -641,9 +735,13 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     required String title,
     required String value,
     required String subtitle,
+    bool compact = false,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+      padding: EdgeInsets.symmetric(
+        vertical: compact ? 10 : 12,
+        horizontal: compact ? 8 : 12,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -659,35 +757,47 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF64748B),
-              letterSpacing: 0.5,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              title,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: compact ? 9.5 : 10,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF64748B),
+                letterSpacing: 0.4,
+              ),
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF0F172A),
-              height: 1.1,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: compact ? 22 : 26,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF0F172A),
+                height: 1.1,
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFF64748B),
-              fontWeight: FontWeight.w500,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              subtitle,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: compact ? 10.5 : 11,
+                color: const Color(0xFF64748B),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -696,7 +806,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   }
 
   // === SEGMENTED TABS ===
-  Widget _buildSegmentedTabs() {
+  Widget _buildSegmentedTabs({bool compact = false}) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -705,15 +815,15 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       ),
       child: Row(
         children: [
-          _buildSegmentItem(0, 'Dikerjakan'),
-          _buildSegmentItem(1, 'Disposisi'),
-          _buildSegmentItem(2, 'Selesai'),
+          _buildSegmentItem(0, 'Dikerjakan', compact: compact),
+          _buildSegmentItem(1, 'Disposisi', compact: compact),
+          _buildSegmentItem(2, 'Selesai', compact: compact),
         ],
       ),
     );
   }
 
-  Widget _buildSegmentItem(int index, String label) {
+  Widget _buildSegmentItem(int index, String label, {bool compact = false}) {
     final isSelected = _selectedTabIndex == index;
     return Expanded(
       child: GestureDetector(
@@ -724,7 +834,10 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: EdgeInsets.symmetric(
+            vertical: compact ? 9 : 10,
+            horizontal: 4,
+          ),
           decoration: BoxDecoration(
             color: isSelected ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
@@ -740,9 +853,11 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
           ),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: compact ? 12 : 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
               color: isSelected
                   ? const Color(0xFF0F172A)
@@ -755,19 +870,23 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   }
 
   // === TAB CONTENT SWITCHER ===
-  Widget _buildTabContent(List<PuprTaskModel> tasks) {
+  Widget _buildTabContent(List<PuprTaskModel> tasks, {bool compact = false}) {
     final String targetStatus = switch (_selectedTabIndex) {
       1 => 'disposisi',
       2 => 'selesai',
       _ => 'dikerjakan',
     };
 
-    final filteredTasks =
-        tasks.where((t) => t.statusTugas == targetStatus).toList();
+    final filteredTasks = tasks
+        .where((t) => t.statusTugas == targetStatus)
+        .toList();
 
     if (filteredTasks.isEmpty) {
-      final (IconData icon, String title, String subtitle) = switch (
-          _selectedTabIndex) {
+      final (
+        IconData icon,
+        String title,
+        String subtitle,
+      ) = switch (_selectedTabIndex) {
         1 => (
           Icons.inbox_outlined,
           'Belum Ada Disposisi Baru',
@@ -786,7 +905,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       };
 
       return Container(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(compact ? 24 : 32),
         width: double.infinity,
         decoration: BoxDecoration(
           color: Colors.white,
@@ -799,6 +918,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
             const SizedBox(height: 12),
             Text(
               title,
+              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
@@ -819,7 +939,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     return Column(
       children: [
         for (int i = 0; i < filteredTasks.length; i++) ...[
-          _buildPriorityTaskCard(filteredTasks[i]),
+          _buildPriorityTaskCard(filteredTasks[i], compact: compact),
           if (i < filteredTasks.length - 1) const SizedBox(height: 16),
         ],
       ],
@@ -827,7 +947,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   }
 
   // === KARTU TUGAS (TEMPLATE SERAGAM: DIKERJAKAN, DISPOSISI, SELESAI) ===
-  Widget _buildPriorityTaskCard(PuprTaskModel task) {
+  Widget _buildPriorityTaskCard(PuprTaskModel task, {bool compact = false}) {
     final distanceMeters = PuprService.getDistanceToTask(task);
     final distanceText = LocationNavService.formatDistance(distanceMeters);
     final isValidRadius = LocationNavService.isWithinValidRadius(
@@ -839,7 +959,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     final isBastAcc = isSelesai || task.statusBast == 'DIVERIFIKASI';
     final isBastRejected = task.statusBast == 'DITOLAK';
     final isBastPending =
-        !isBastAcc && !isBastRejected && task.statusBast == 'MENUNGGU_VERIFIKASI';
+        !isBastAcc &&
+        !isBastRejected &&
+        task.statusBast == 'MENUNGGU_VERIFIKASI';
 
     final Color topAccentColor = isBastRejected
         ? const Color(0xFFDC2626)
@@ -919,7 +1041,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
           ),
 
           Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(compact ? 14 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -954,12 +1076,15 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                             size: 14,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            task.statusVerifikasi,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: badgeIconTextColor,
+                          Flexible(
+                            child: Text(
+                              task.statusVerifikasi,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: badgeIconTextColor,
+                              ),
                             ),
                           ),
                         ],
@@ -977,6 +1102,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                         ),
                         child: Text(
                           '${task.noBast}${task.statusBast != null ? ' • ${task.statusBast}' : ''}',
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -992,10 +1118,10 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                 // Judul & Lokasi
                 Text(
                   task.judul,
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: TextStyle(
+                    fontSize: compact ? 16.5 : 18,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                    color: const Color(0xFF0F172A),
                     height: 1.25,
                   ),
                 ),
@@ -1008,12 +1134,16 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                       color: Color(0xFF64748B),
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      '${task.kecamatan}, ${task.kabupaten}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
+                    Expanded(
+                      child: Text(
+                        '${task.kecamatan}, ${task.kabupaten}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF64748B),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -1046,12 +1176,15 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                             color: Color(0xFFDC2626),
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            task.statusBahaya,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFFDC2626),
+                          Flexible(
+                            child: Text(
+                              task.statusBahaya,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFDC2626),
+                              ),
                             ),
                           ),
                         ],
@@ -1078,12 +1211,15 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                             color: Color(0xFFB45309),
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            task.targetWaktu,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFFB45309),
+                          Flexible(
+                            child: Text(
+                              task.targetWaktu,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFB45309),
+                              ),
                             ),
                           ),
                         ],
@@ -1096,7 +1232,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
 
                 // === SUB-CARD: GEOFENCING & NAVIGASI PETA ===
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(compact ? 10 : 12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(14),
@@ -1106,34 +1242,34 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Titik KM & Badge Validasi Jarak
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.pin_drop_outlined,
-                                  size: 16,
-                                  color: Color(0xFFF59E0B),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    task.titikKm,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0F172A),
-                                    ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.pin_drop_outlined,
+                                size: 16,
+                                color: Color(0xFFF59E0B),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  task.titikKm,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -1151,6 +1287,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                               ),
                             ),
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.adjust_rounded,
@@ -1160,14 +1297,18 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                                       : const Color(0xFFDC2626),
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  'Jarak: $distanceText (${isValidRadius ? "Radius Valid" : "Luar Radius"})',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: isValidRadius
-                                        ? const Color(0xFF059669)
-                                        : const Color(0xFFDC2626),
+                                Flexible(
+                                  child: Text(
+                                    'Jarak: $distanceText (${isValidRadius ? "Radius Valid" : "Luar Radius"})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: isValidRadius
+                                          ? const Color(0xFF059669)
+                                          : const Color(0xFFDC2626),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1211,6 +1352,8 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                                   children: [
                                     const Text(
                                       'Buka Navigasi Google Maps (Turn-by-Turn)',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
@@ -1220,6 +1363,8 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                                     const SizedBox(height: 2),
                                     Text(
                                       'Koordinat GPS (${task.targetLat}, ${task.targetLng}) via external...',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 10,
                                         color: Color(0xFF64748B),
@@ -1228,6 +1373,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                                   ],
                                 ),
                               ),
+                              const SizedBox(width: 6),
                               const Icon(
                                 Icons.open_in_new,
                                 size: 16,
@@ -1245,7 +1391,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
 
                 // === SUB-CARD: PROGRES PENANGANAN ===
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: EdgeInsets.all(compact ? 12 : 14),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(14),
@@ -1256,20 +1402,25 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Progres Penanganan',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                          const Expanded(
+                            child: Text(
+                              'Progres Penanganan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0F172A),
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             '${task.progresPersen}%',
-                            style: const TextStyle(
-                              fontSize: 22,
+                            style: TextStyle(
+                              fontSize: compact ? 20 : 22,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF0A1D37),
+                              color: const Color(0xFF0A1D37),
                             ),
                           ),
                         ],
@@ -1290,13 +1441,18 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Tahap: ${task.tahapAktif}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF64748B),
+                          Expanded(
+                            child: Text(
+                              'Tahap: ${task.tahapAktif}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             'Tahap ${task.tahapKe} dari ${task.totalTahap}',
                             style: const TextStyle(
@@ -1416,7 +1572,8 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                             .where((t) => t.id == task.id)
                             .firstOrNull;
                         setState(() {
-                          if (latest != null && latest.statusTugas == 'selesai') {
+                          if (latest != null &&
+                              latest.statusTugas == 'selesai') {
                             _selectedTabIndex = 2;
                           } else if (wasDisposisi ||
                               (latest != null &&
@@ -1446,11 +1603,16 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                           : Icons.playlist_add_check_rounded,
                       size: 20,
                     ),
-                    label: Text(
-                      actionLabel,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        actionLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
