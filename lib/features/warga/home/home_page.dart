@@ -386,6 +386,7 @@ class _HomePageState extends State<HomePage> {
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       Navigator.pop(sheetContext);
+                      ReportService.reportsNotifier.value = [];
                       await AuthService().logout();
                       if (!mounted) return;
                       Navigator.pushAndRemoveUntil(

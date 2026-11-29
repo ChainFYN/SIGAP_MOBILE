@@ -15,8 +15,13 @@ class PuprDashboardPage extends StatefulWidget {
 
 class _PuprDashboardPageState extends State<PuprDashboardPage> {
   final _puprService = PuprService();
+  final _authService = AuthService();
   bool _isLoading = false;
-  String _userEmail = 'pupr@sigap.id';
+
+  String _namaTim = PuprService.namaTim;
+  String _wilayah = PuprService.wilayah;
+  String _namaMandor = 'Mandor Lapangan';
+  String _emailMandor = '-';
 
   int _selectedTabIndex = 0; // 0: Dikerjakan, 1: Disposisi, 2: Selesai
   String _selectedFilterPeriode = 'Semua';
@@ -30,22 +35,37 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   @override
   void initState() {
     super.initState();
-    _loadUserProfile();
+    _loadSavedProfile();
     _loadTasks(); // <-- Panggil data dari Laravel saat pertama dibuka
   }
 
-  Future<void> _loadUserProfile() async {
-    final profile = await AuthService.getUserProfile();
-    final email = (profile?['email'] ?? profile?['user']?['email'] ?? '')
+  void _applyProfile(Map<String, dynamic>? profile) {
+    if (profile == null || !mounted) return;
+    final tim = profile['tim'] is Map
+        ? Map<String, dynamic>.from(profile['tim'] as Map)
+        : null;
+    final email = (profile['email'] ?? profile['user']?['email'] ?? '')
         .toString()
         .trim();
-    if (email.isNotEmpty && mounted) {
-      setState(() => _userEmail = email);
-    }
+    setState(() {
+      _namaMandor = profile['nama_lengkap']?.toString() ?? _namaMandor;
+      if (email.isNotEmpty) {
+        _emailMandor = email;
+      }
+      _namaTim = tim?['nama_tim']?.toString() ?? 'Belum Terdaftar Tim';
+      _wilayah = tim?['wilayah']?.toString() ?? PuprService.wilayah;
+    });
+  }
+
+  Future<void> _loadSavedProfile() async {
+    final profile = await AuthService.getUserProfile();
+    _applyProfile(profile);
   }
 
   Future<void> _loadTasks() async {
     setState(() => _isLoading = true);
+    final freshProfile = await _authService.refreshSessionProfile();
+    _applyProfile(freshProfile);
     await _puprService.fetchTasks();
     if (mounted) {
       setState(() => _isLoading = false);
@@ -202,7 +222,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   }
 
   Future<void> _showProfileModal() async {
-    await _loadUserProfile();
+    await _loadSavedProfile();
     if (!mounted) return;
     showModalBottomSheet(
       context: context,
@@ -235,13 +255,16 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                PuprService.namaTim,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Text(
+                _namaTim,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
-                '$_userEmail • Mandor Lapangan',
+                '$_namaMandor ($_emailMandor)',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
@@ -256,9 +279,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0xFFBFDBFE)),
                 ),
-                child: const Text(
-                  PuprService.wilayah,
-                  style: TextStyle(
+                child: Text(
+                  _wilayah,
+                  style: const TextStyle(
                     fontSize: 11,
                     color: Color(0xFF1D4ED8),
                     fontWeight: FontWeight.bold,
@@ -273,6 +296,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                 child: OutlinedButton.icon(
                   onPressed: () async {
                     Navigator.pop(sheetContext);
+                    PuprService.tasksNotifier.value = [];
                     await AuthService().logout();
                     if (!mounted) return;
                     Navigator.pushAndRemoveUntil(
@@ -620,7 +644,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        PuprService.namaTim,
+                        _namaTim,
                         style: TextStyle(
                           fontSize: compact ? 19 : 22,
                           fontWeight: FontWeight.w900,
@@ -639,7 +663,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              PuprService.wilayah,
+                              '$_namaMandor • $_wilayah',
                               style: TextStyle(
                                 color: const Color(0xFFDBEAFE),
                                 fontSize: compact ? 12 : 13,

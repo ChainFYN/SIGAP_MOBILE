@@ -24,21 +24,33 @@ class AuthService {
 
       final data = response.data;
       if (data['success'] == true && data['token'] != null) {
+        final rawUser = data['data'];
+        final userMap = rawUser is Map
+            ? Map<String, dynamic>.from(rawUser)
+            : null;
+        if (!isMobileAllowed(userMap)) {
+          return {
+            'success': false,
+            'message':
+                'Akun Admin PUPR / Kecamatan hanya untuk portal Web. Gunakan akun Mandor atau Warga.',
+          };
+        }
+
         final prefs = await SharedPreferences.getInstance();
 
         // 1. Simpan Token Sanctum
         await prefs.setString('auth_token', data['token']);
 
         // 2. Simpan Data Profil Pengguna
-        if (data['data'] != null) {
-          await prefs.setString('user_profile', jsonEncode(data['data']));
+        if (userMap != null) {
+          await prefs.setString('user_profile', jsonEncode(userMap));
         }
 
         return {
           'success': true,
           'message': data['message'] ?? 'Login berhasil',
           'token': data['token'],
-          'data': data['data'],
+          'data': userMap,
         };
       }
 
@@ -185,24 +197,60 @@ class AuthService {
     return token != null && token.isNotEmpty;
   }
 
-  /// Mengembalikan profil tersimpan jika token aktif masih tersedia
+  /// Mengembalikan profil tersimpan jika token aktif dan perannya diizinkan di mobile
   static Future<Map<String, dynamic>?> getSavedSessionProfile() async {
     final token = await getToken();
     if (token == null || token.isEmpty) return null;
 
     final profile = await getUserProfile();
-    if (profile == null) {
+    if (profile == null || !isMobileAllowed(profile)) {
       await clearLocalSession();
       return null;
     }
     return profile;
   }
 
-  /// Mengecek apakah peran pengguna adalah tim lapangan PUPR/Mandor
-  static bool isPuprRole(Map<String, dynamic>? userData) {
-    final peran = userData?['peran'];
-    final roleName =
-        (peran is Map ? peran['nama'] : '')?.toString().toLowerCase() ?? '';
-    return roleName == 'pupr' || roleName == 'mandor';
+  /// Segarkan profil dari /api/me agar perubahan Tim Lapangan terbaru terbaca
+  Future<Map<String, dynamic>?> refreshSessionProfile() async {
+    try {
+      final response = await _dio.get('${ApiConstants.baseUrl}/me');
+      final data = response.data;
+      if (data is Map && data['success'] == true && data['data'] is Map) {
+        final profile = Map<String, dynamic>.from(data['data'] as Map);
+        if (!isMobileAllowed(profile)) {
+          await clearLocalSession();
+          onUnauthorized?.call();
+          return null;
+        }
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_profile', jsonEncode(profile));
+        return profile;
+      }
+    } catch (_) {}
+    return getUserProfile();
   }
+
+  static (int?, String) _extractPeran(Map<String, dynamic>? userData) {
+    final peran = userData?['peran'];
+    if (peran is! Map) return (null, '');
+    final roleId = (peran['id'] as num?)?.toInt();
+    final roleName = (peran['nama'] ?? '').toString().toLowerCase().trim();
+    return (roleId, roleName);
+  }
+
+  /// Mengecek apakah peran pengguna adalah Mandor / Tim Lapangan (mobile)
+  static bool isMandorRole(Map<String, dynamic>? userData) {
+    final (roleId, roleName) = _extractPeran(userData);
+    return roleId == 5 || roleName == 'mandor' || roleName == 'tim lapangan';
+  }
+
+  /// Mengecek apakah peran pengguna adalah Warga
+  static bool isWargaRole(Map<String, dynamic>? userData) {
+    final (roleId, roleName) = _extractPeran(userData);
+    return roleId == 1 || roleName == 'warga';
+  }
+
+  /// Hanya Warga dan Mandor yang boleh masuk ke aplikasi mobile
+  static bool isMobileAllowed(Map<String, dynamic>? userData) =>
+      isMandorRole(userData) || isWargaRole(userData);
 }

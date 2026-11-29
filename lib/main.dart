@@ -103,7 +103,7 @@ class _AuthGateState extends State<_AuthGate> {
         if (profile == null) {
           return const LoginPage();
         }
-        return AuthService.isPuprRole(profile)
+        return AuthService.isMandorRole(profile)
             ? const PuprDashboardPage()
             : const HomePage();
       },

@@ -64,7 +64,7 @@ class _LoginPageState extends State<LoginPage> {
           ? Map<String, dynamic>.from(rawUser)
           : null;
 
-      final Widget tujuan = AuthService.isPuprRole(userData)
+      final Widget tujuan = AuthService.isMandorRole(userData)
           ? const PuprDashboardPage()
           : const HomePage();
 
