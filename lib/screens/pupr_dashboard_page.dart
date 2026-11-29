@@ -16,6 +16,7 @@ class PuprDashboardPage extends StatefulWidget {
 class _PuprDashboardPageState extends State<PuprDashboardPage> {
   final _puprService = PuprService();
   bool _isLoading = false;
+  String _userEmail = 'pupr@sigap.id';
 
   int _selectedTabIndex = 0; // 0: Dikerjakan, 1: Disposisi, 2: Selesai
   String _selectedFilterPeriode = 'Semua';
@@ -29,7 +30,18 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
   @override
   void initState() {
     super.initState();
+    _loadUserProfile();
     _loadTasks(); // <-- Panggil data dari Laravel saat pertama dibuka
+  }
+
+  Future<void> _loadUserProfile() async {
+    final profile = await AuthService.getUserProfile();
+    final email = (profile?['email'] ?? profile?['user']?['email'] ?? '')
+        .toString()
+        .trim();
+    if (email.isNotEmpty && mounted) {
+      setState(() => _userEmail = email);
+    }
   }
 
   Future<void> _loadTasks() async {
@@ -171,8 +183,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0A1D37),
+                    backgroundColor: const Color(0xFF2563EB),
                     foregroundColor: Colors.white,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -188,7 +201,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     );
   }
 
-  void _showProfileModal() {
+  Future<void> _showProfileModal() async {
+    await _loadUserProfile();
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -209,14 +224,14 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: 20),
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: const Color(0xFF0A1D37),
-                child: const Icon(
+              const SizedBox(height: 18),
+              const CircleAvatar(
+                radius: 32,
+                backgroundColor: Color(0xFF2563EB),
+                child: Icon(
                   Icons.engineering_rounded,
                   color: Colors.white,
-                  size: 36,
+                  size: 34,
                 ),
               ),
               const SizedBox(height: 12),
@@ -225,9 +240,10 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'pupr@sigap.id • Mandor Lapangan',
-                style: TextStyle(fontSize: 13, color: Colors.black54),
+              Text(
+                '$_userEmail • Mandor Lapangan',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 8),
               Container(
@@ -317,23 +333,25 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _loadTasks,
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxContentWidth),
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            16.0,
-                            horizontalPadding,
-                            28.0,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        8.0,
+                        horizontalPadding,
+                        20.0,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: maxContentWidth,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               // Kartu Banner Tim Lapangan 1 (terpisah dari Nav Bar)
                               _buildTimBannerCard(compact: compact),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 12),
 
                               // Baris Header & Filter di Pojok Kanan Atas Isi Halaman
                               Row(
@@ -356,7 +374,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                                   _buildFilterDropdown(),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 8),
 
                               // Statistik KPI (3 Kartu Ringkas) - Reaktif terhadap tasksNotifier
                               ValueListenableBuilder<List<PuprTaskModel>>(
@@ -364,16 +382,16 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                                 builder: (context, _, _) =>
                                     _buildKpiSection(compact: compact),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 12),
 
                               // Segmented Tabs: [ Dikerjakan ] [ Disposisi ] [ Selesai ]
                               _buildSegmentedTabs(compact: compact),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 12),
 
                               // Task List Reaktif
                               if (_isLoading)
                                 const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 40),
+                                  padding: EdgeInsets.symmetric(vertical: 32),
                                   child: Center(
                                     child: CircularProgressIndicator(
                                       color: Color(0xFF2563EB),
@@ -430,9 +448,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
-            16,
+            12,
             horizontalPadding,
-            20,
+            8,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -590,13 +608,10 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
           Positioned(
             right: -18,
             bottom: -24,
-            child: Container(
-              width: 110,
-              height: 110,
-            ),
+            child: SizedBox(width: 110, height: 110),
           ),
           Padding(
-            padding: EdgeInsets.all(compact ? 14 : 18),
+            padding: EdgeInsets.all(compact ? 12 : 14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -724,9 +739,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
         SizedBox(width: gap),
         Expanded(
           child: _buildKpiCard(
-            title: 'PEKAN INI',
+            title: 'SELESAI',
             value: '${PuprService.countPekanIni}',
-            subtitle: 'Selesai',
+            subtitle: 'Tugas Tuntas',
             compact: compact,
           ),
         ),
@@ -863,7 +878,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
               fontSize: compact ? 12 : 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
               color: isSelected
-                  ? const Color(0xFF0F172A)
+                  ? const Color(0xFF1D4ED8)
                   : const Color(0xFF64748B),
             ),
           ),
@@ -898,7 +913,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
         2 => (
           Icons.task_alt_outlined,
           'Belum Ada Tugas Selesai',
-          'Tugas yang telah rampung 100% dan diajukan BAST akan muncul di sini.',
+          'Tugas yang telah selesai 100% akan muncul di sini.',
         ),
         _ => (
           Icons.construction_outlined,
@@ -908,7 +923,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       };
 
       return Container(
-        padding: EdgeInsets.all(compact ? 24 : 32),
+        padding: EdgeInsets.all(compact ? 20 : 24),
         width: double.infinity,
         decoration: BoxDecoration(
           color: Colors.white,
@@ -943,7 +958,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       children: [
         for (int i = 0; i < filteredTasks.length; i++) ...[
           _buildPriorityTaskCard(filteredTasks[i], compact: compact),
-          if (i < filteredTasks.length - 1) const SizedBox(height: 16),
+          if (i < filteredTasks.length - 1) const SizedBox(height: 12),
         ],
       ],
     );
@@ -1044,7 +1059,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
           ),
 
           Padding(
-            padding: EdgeInsets.all(compact ? 14 : 18),
+            padding: EdgeInsets.all(compact ? 12 : 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1116,7 +1131,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
                 // Judul & Lokasi
                 Text(
@@ -1152,7 +1167,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   ],
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
 
                 // Badges: Tingkat Bahaya & Target Waktu
                 Wrap(
@@ -1231,7 +1246,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
                 // === SUB-CARD: GEOFENCING & NAVIGASI PETA ===
                 Container(
@@ -1390,7 +1405,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   ),
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
 
                 // === SUB-CARD: PROGRES PENANGANAN ===
                 Container(
@@ -1470,7 +1485,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
                 if (isBastPending ||
                     ((isBastAcc || isBastRejected) &&
@@ -1587,12 +1602,15 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isBastRejected
-                          ? const Color(0xFFDC2626)
-                          : (isBastAcc || isBastPending)
-                          ? const Color(0xFF334155)
-                          : const Color(0xFF0A1D37),
-                      foregroundColor: Colors.white,
+                      backgroundColor: (isBastAcc || isBastPending)
+                          ? Colors.white
+                          : const Color(0xFF2563EB),
+                      foregroundColor: (isBastAcc || isBastPending)
+                          ? const Color(0xFF1D4ED8)
+                          : Colors.white,
+                      side: (isBastAcc || isBastPending)
+                          ? const BorderSide(color: Color(0xFF2563EB))
+                          : BorderSide.none,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

@@ -246,7 +246,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEA580C),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
               ),
               child: const Text('Ya, Selesai 100%'),
@@ -555,16 +555,16 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               : 16.0;
           final maxContentWidth = screenWidth > 560 ? 560.0 : screenWidth;
 
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxContentWidth),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  16,
-                  horizontalPadding,
-                  28,
-                ),
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              12,
+              horizontalPadding,
+              20,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxContentWidth),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -572,31 +572,31 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                     children: [
                       // 1. Header Ringkasan Tugas
                       _buildTaskHeaderCard(compact: compact),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
 
                       // 2. Form Update Log Progres Lapangan (Stepper & Catatan)
                       _buildStepperSection(compact: compact),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
 
                       // 3. Spesifikasi Teknis (Metode, Dimensi, Material & SPK)
                       _buildSpesifikasiTeknisSection(compact: compact),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
 
                       // 4. Komparasi Visual Pengerjaan (Kamera & Foto Warga)
                       _buildVisualComparisonSection(compact: compact),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
 
                       // 5. Banner Offline-First (hanya saat form bisa diedit)
                       if (!_isReadOnly) ...[
                         _buildOfflineBanner(),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                       ],
 
                       // 6. Pesan Verifikasi Kecamatan (ACC / Tolak / Menunggu) sebelum tombol submit
                       if (widget.task.statusTugas == 'selesai' ||
                           widget.task.statusBast != null) ...[
                         _buildKecamatanDecisionSection(compact: compact),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                       ],
 
                       // 7. Tombol Aksi
@@ -616,7 +616,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   Widget _buildTaskHeaderCard({bool compact = false}) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(compact ? 14 : 16),
+      padding: EdgeInsets.all(compact ? 12 : 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -774,7 +774,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   // === 2. STATUS TAHAPAN PEKERJAAN (SEQUENTIAL STEPPER) ===
   Widget _buildStepperSection({bool compact = false}) {
     return Container(
-      padding: EdgeInsets.all(compact ? 14 : 16),
+      padding: EdgeInsets.all(compact ? 12 : 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1049,7 +1049,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   // === 3. SPESIFIKASI TEKNIS ===
   Widget _buildSpesifikasiTeknisSection({bool compact = false}) {
     return Container(
-      padding: EdgeInsets.all(compact ? 14 : 16),
+      padding: EdgeInsets.all(compact ? 12 : 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1505,7 +1505,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   // === 4. KOMPARASI VISUAL PENGERJAAN ===
   Widget _buildVisualComparisonSection({bool compact = false}) {
     return Container(
-      padding: EdgeInsets.all(compact ? 14 : 16),
+      padding: EdgeInsets.all(compact ? 12 : 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1877,7 +1877,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(compact ? 14 : 16),
+      padding: EdgeInsets.all(compact ? 12 : 14),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(16),
@@ -1952,18 +1952,18 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           icon: const Icon(
             Icons.arrow_back_rounded,
             size: 18,
-            color: Color(0xFF0A1D37),
+            color: Color(0xFF1D4ED8),
           ),
           label: const Text(
             'Kembali ke Dashboard PUPR',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0A1D37),
+              color: Color(0xFF1D4ED8),
             ),
           ),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Color(0xFFCBD5E1)),
+            side: const BorderSide(color: Color(0xFF2563EB)),
             backgroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -1982,9 +1982,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           child: ElevatedButton(
             onPressed: _isLoading ? null : _submitProgres,
             style: ElevatedButton.styleFrom(
-              backgroundColor: _isRevision
-                  ? const Color(0xFFDC2626)
-                  : const Color(0xFFEA580C),
+              backgroundColor: const Color(0xFF2563EB),
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -2017,7 +2015,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
         // Tombol Sekunder: Outlined Simpan Draf
         SizedBox(
@@ -2028,18 +2026,19 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
             icon: const Icon(
               Icons.description_outlined,
               size: 18,
-              color: Color(0xFF0A1D37),
+              color: Color(0xFF1D4ED8),
             ),
             label: const Text(
               'Simpan Draf',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0A1D37),
+                color: Color(0xFF1D4ED8),
               ),
             ),
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFF2563EB)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
