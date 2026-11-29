@@ -49,6 +49,9 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
     'Des',
   ];
 
+  String get _cleanKodeTiket =>
+      _report.kodeTiket.replaceFirst(RegExp(r'^#+\s*'), '');
+
   @override
   void initState() {
     super.initState();
@@ -197,7 +200,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
             ),
           ),
           Text(
-            'Detail Tiket',
+            'Detail Laporan',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
@@ -235,7 +238,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
           runSpacing: 8,
           children: [
             Text(
-              _report.kodeTiket,
+              _cleanKodeTiket,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -913,7 +916,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Jika ada pembaruan kondisi mendesak terkait ruas jalan ini, Anda dapat menghubungi posko koordinasi penanganan jalan dengan menyebutkan nomor tiket:',
+            'Jika ada pembaruan kondisi mendesak terkait ruas jalan ini, Anda dapat menghubungi posko koordinasi penanganan jalan dengan menyebutkan nomor laporan:',
             style: TextStyle(
               fontSize: 12.5,
               color: Color(0xFF64748B),
@@ -922,7 +925,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
           ),
           const SizedBox(height: 12),
           InkWell(
-            onTap: () => _copyText(_report.kodeTiket, 'Nomor tiket'),
+            onTap: () => _copyText(_cleanKodeTiket, 'Nomor laporan'),
             borderRadius: BorderRadius.circular(10),
             child: Container(
               width: double.infinity,
@@ -936,7 +939,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    _report.kodeTiket,
+                    _cleanKodeTiket,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,

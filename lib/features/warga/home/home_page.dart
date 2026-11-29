@@ -15,7 +15,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  String _riwayatFilter = 'Semua';
+  String _riwayatFilter = 'Semua Status Laporan';
   final _reportService = ReportService();
 
   @override
@@ -104,43 +104,92 @@ class _HomePageState extends State<HomePage> {
   // === Bagian Navigasi Bawah ===
   Widget _buildBottomNavigationBar() {
     return Container(
-      height: 68,
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF1523BC), Color(0xFF101B93), Color(0xFF0C146A)],
-        ),
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x140F172A),
+            blurRadius: 16,
+            offset: Offset(0, -4),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        child: SizedBox(
+          height: 66,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
             children: [
-              Expanded(
-                child: _buildNavItem(
-                  0,
-                  Icons.home_outlined,
-                  Icons.home_rounded,
-                  'Beranda',
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildNavItem(
+                        0,
+                        Icons.home_outlined,
+                        Icons.home_rounded,
+                        'Beranda',
+                      ),
+                    ),
+                    const SizedBox(width: 78),
+                    Expanded(
+                      child: _buildNavItem(
+                        2,
+                        Icons.history_outlined,
+                        Icons.history_rounded,
+                        'Riwayat',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Expanded(
-                child: _buildNavItem(
-                  1,
-                  Icons.add_circle_outline,
-                  Icons.add_circle,
-                  'Unggah',
-                ),
-              ),
-              Expanded(
-                child: _buildNavItem(
-                  2,
-                  Icons.history_outlined,
-                  Icons.history_rounded,
-                  'Riwayat',
+              Positioned(
+                top: -18,
+                child: GestureDetector(
+                  onTap: () => _onNavTap(1),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+                          ),
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x402563EB),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Unggah',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -150,6 +199,32 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<void> _onNavTap(int index) async {
+    if (index == 1) {
+      final result = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(builder: (context) => const FormLaporanPage()),
+      );
+      if (mounted) {
+        setState(() {
+          if (result == 'riwayat') {
+            _riwayatFilter = 'Semua Status Laporan';
+            _selectedIndex = 2;
+          } else {
+            _selectedIndex = 0;
+          }
+        });
+      }
+      return;
+    }
+    setState(() {
+      if (index == 2) {
+        _riwayatFilter = 'Semua Status Laporan';
+      }
+      _selectedIndex = index;
+    });
+  }
+
   Widget _buildNavItem(
     int index,
     IconData outlineIcon,
@@ -157,26 +232,12 @@ class _HomePageState extends State<HomePage> {
     String label,
   ) {
     final isActive = _selectedIndex == index;
+    final activeColor = const Color(0xFF2563EB);
+    final inactiveColor = const Color(0xFF94A3B8);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () async {
-        if (index == 1) {
-          final result = await Navigator.push<String>(
-            context,
-            MaterialPageRoute(builder: (context) => const FormLaporanPage()),
-          );
-          if (mounted) {
-            setState(() {
-              _selectedIndex = result == 'riwayat' ? 2 : 0;
-            });
-          }
-          return;
-        }
-        setState(() {
-          _selectedIndex = index;
-        });
-      },
+      onTap: () => _onNavTap(index),
       child: SizedBox(
         height: 58,
         child: Column(
@@ -184,20 +245,16 @@ class _HomePageState extends State<HomePage> {
           children: [
             Icon(
               isActive ? filledIcon : outlineIcon,
-              size: 23,
-              color: isActive
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.6),
+              size: 24,
+              color: isActive ? activeColor : inactiveColor,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.6),
+                color: isActive ? activeColor : inactiveColor,
               ),
             ),
           ],
@@ -484,36 +541,36 @@ class _HomePageState extends State<HomePage> {
           childAspectRatio: aspectRatio,
           children: [
             _buildStatusCard(
-              'Total Aduan',
+              'Total Laporan',
               '$totalDiajukan',
               Icons.folder_rounded,
               const Color(0xFFE2E8F0),
               const Color(0xFF1E293B),
-              'Semua',
+              'Semua Status Laporan',
             ),
             _buildStatusCard(
-              'Diproses',
+              'Diproses oleh PUPR',
               '$totalMenunggu',
               Icons.hourglass_top_rounded,
               const Color(0xFFDBEAFE),
               const Color(0xFF1D4ED8),
-              'Diproses',
+              'Diproses PUPR',
             ),
             _buildStatusCard(
-              'Selesai',
+              'Selesai Ditangani',
               '2',
               Icons.check_circle_rounded,
               const Color(0xFFD1FAE5),
               const Color(0xFF059669),
-              'Selesai',
+              'Selesai Diperbaiki',
             ),
             _buildStatusCard(
-              'Validasi',
+              'Menunggu Verifikasi',
               '1',
               Icons.verified_rounded,
               const Color(0xFFFEF3C7),
               const Color(0xFFD97706),
-              'Validasi',
+              'Menunggu Validasi',
             ),
           ],
         );
@@ -633,34 +690,38 @@ class _HomePageState extends State<HomePage> {
   Widget _buildWorkflowTimeline() {
     final steps = [
       {
-        'label': 'Langkah 1',
+        'label': 'LANGKAH 1',
         'title': 'Buat Laporan',
         'desc':
             'Sertakan foto kondisi jalan, alamat jalan, desa, dan koordinat GPS.',
-        'icon': Icons.photo_camera_rounded,
-        'color': const Color(0xFF0E2A6D),
+        'icon': Icons.camera_alt_rounded,
+        'color': const Color(0xFF0F172A),
+        'labelColor': const Color(0xFF64748B),
       },
       {
-        'label': 'Langkah 2',
+        'label': 'LANGKAH 2',
         'title': 'Validasi Kecamatan',
-        'desc': 'Kecamatan memverifikasi kebenaran dan tingkat urgensi aduan.',
-        'icon': Icons.checklist_rounded,
-        'color': const Color(0xFFF2A500),
+        'desc': 'Kecamatan memvalidasi kebenaran dan tingkat urgensi aduan.',
+        'icon': Icons.assignment_turned_in_rounded,
+        'color': const Color(0xFFF59E0B),
+        'labelColor': const Color(0xFFD97706),
       },
       {
-        'label': 'Langkah 3',
+        'label': 'LANGKAH 3',
         'title': 'Penanganan Dinas PUPR',
-        'desc': 'UPT Bina Marga memberikan SPK dan menurunkan tim lapangan.',
-        'icon': Icons.shield_rounded,
-        'color': const Color(0xFF0F6DFF),
+        'desc': 'Dinas PUPR memproses dengan menurunkan tim ke lokasi laporan.',
+        'icon': Icons.engineering_rounded,
+        'color': const Color(0xFF2563EB),
+        'labelColor': const Color(0xFF2563EB),
       },
       {
-        'label': 'Langkah 4',
-        'title': 'Selesai & FAST Terbit',
+        'label': 'LANGKAH 4',
+        'title': 'Selesai',
         'desc':
-            'Perbaikan rampung 100% dan bukti fisik dipublikasikan di sistem.',
-        'icon': Icons.check_rounded,
-        'color': const Color(0xFF1FAE74),
+            'Perbaikan telah selesai dan bukti bisa dilihat di detail laporan.',
+        'icon': Icons.check_circle_rounded,
+        'color': const Color(0xFF059669),
+        'labelColor': const Color(0xFF059669),
       },
     ];
 
@@ -703,13 +764,10 @@ class _HomePageState extends State<HomePage> {
                           shape: BoxShape.circle,
                         ),
                         child: Center(
-                          child: Text(
-                            '${index + 1}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
+                          child: Icon(
+                            step['icon'] as IconData,
+                            color: Colors.white,
+                            size: 22,
                           ),
                         ),
                       ),
@@ -735,10 +793,11 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Text(
                             step['label'] as String,
-                            style: const TextStyle(
-                              fontSize: 12,
+                            style: TextStyle(
+                              fontSize: 11.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E293B),
+                              letterSpacing: 0.4,
+                              color: step['labelColor'] as Color,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -795,7 +854,10 @@ class _HomePageState extends State<HomePage> {
               ),
               child: Text(
                 ReportService.reports.isNotEmpty
-                    ? ReportService.reports.first.kodeTiket
+                    ? ReportService.reports.first.kodeTiket.replaceFirst(
+                        RegExp(r'^#+\s*'),
+                        '',
+                      )
                     : '-',
                 style: const TextStyle(
                   fontSize: 10,
