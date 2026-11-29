@@ -110,7 +110,6 @@ class _HomePageState extends State<HomePage> {
                             _buildGreetingSection(),
                             const SizedBox(height: 20),
                             _buildStatusHeader(),
-<<<<<<< HEAD
                             SizedBox(
                               height: (mobileWidth * 0.02).clamp(6.0, 10.0),
                             ),
@@ -118,14 +117,6 @@ class _HomePageState extends State<HomePage> {
                               valueListenable: ReportService.reportsNotifier,
                               builder: (context, reports, _) =>
                                   _buildStatusGrid(),
-=======
-                            const SizedBox(height: 14),
-                            ValueListenableBuilder<List<ReportModel>>(
-                              valueListenable: ReportService.reportsNotifier,
-                              builder: (context, _, child) {
-                                return _buildStatusGrid(statusColumns);
-                              },
->>>>>>> 893b51d (feat:notifikasi)
                             ),
                             const SizedBox(height: 18),
                             _buildWorkflowTimeline(),
@@ -375,42 +366,46 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
-<<<<<<< HEAD
               // Ikon Notifikasi + Profil (seperti PUPR)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Stack(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.notifications_outlined,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                      Positioned(
-                        top: 9,
-                        right: 9,
+                  ValueListenableBuilder<int>(
+                    valueListenable: NotificationService.unreadCountNotifier,
+                    builder: (context, unreadCount, _) {
+                      return GestureDetector(
+                        onTap: () => _showNotificationSheet(context),
                         child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFF59E0B),
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Center(
+                            child: Badge(
+                              isLabelVisible: unreadCount > 0,
+                              label: Text(
+                                '$unreadCount',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              backgroundColor: const Color(0xFFEF4444),
+                              child: const Icon(
+                                Icons.notifications_outlined,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                   const SizedBox(width: 10),
                   GestureDetector(
@@ -429,57 +424,6 @@ class _HomePageState extends State<HomePage> {
                         Icons.account_circle_outlined,
                         color: Colors.white,
                         size: 24,
-=======
-              // SESUDAH:
-              Row(
-                children: [
-                  // Tombol Lonceng Notifikasi
-                  ValueListenableBuilder<int>(
-                    valueListenable: NotificationService.unreadCountNotifier,
-                    builder: (context, unreadCount, _) {
-                      return GestureDetector(
-                        onTap: () => _showNotificationSheet(context),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Badge(
-                            isLabelVisible: unreadCount > 0,
-                            label: Text(
-                              '$unreadCount',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            backgroundColor: const Color(0xFFEF4444),
-                            child: const Icon(
-                              Icons.notifications_outlined,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  // Tombol Profil User
-                  GestureDetector(
-                    onTap: _showAccountPopup,
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 20,
->>>>>>> 893b51d (feat:notifikasi)
                       ),
                     ),
                   ),
@@ -492,12 +436,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-<<<<<<< HEAD
-  Future<void> _showAccountPopup() async {
-    final cached = await AuthService.getUserProfile();
-    _applyProfile(cached);
-    if (!mounted) return;
-=======
   void _showNotificationSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -744,8 +682,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _showAccountPopup() {
->>>>>>> 893b51d (feat:notifikasi)
+  Future<void> _showAccountPopup() async {
+    final cached = await AuthService.getUserProfile();
+    _applyProfile(cached);
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -912,26 +852,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildStatusGrid() {
-    final reports = ReportService.reports;
     final totalDiajukan = ReportService.totalSubmitted;
     final totalMenunggu = ReportService.totalWaiting;
-<<<<<<< HEAD
-    final totalSelesai = reports.where((r) {
-      final status = (r.status ?? '').toLowerCase();
-      return status.contains('selesai') ||
-          status.contains('bast') ||
-          status.contains('tuntas');
-    }).length;
-    final totalMenungguValidasi = reports.where((r) {
-      final status = (r.status ?? '').toLowerCase();
-      return status.contains('validasi') ||
-          status.contains('menunggu') ||
-          status.contains('verifikasi');
-    }).length;
-=======
     final totalDiproses = ReportService.totalProcessed;
     final totalSelesai = ReportService.totalFinished;
->>>>>>> 893b51d (feat:notifikasi)
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -940,7 +864,6 @@ class _HomePageState extends State<HomePage> {
             ? 6.0
             : (constraints.maxWidth * 0.02).clamp(6.0, 10.0);
 
-<<<<<<< HEAD
         return IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -960,7 +883,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: _buildStatusCard(
                   'Diproses oleh PUPR',
-                  '$totalMenunggu',
+                  '$totalDiproses',
                   Icons.hourglass_top_rounded,
                   const Color(0xFFDBEAFE),
                   const Color(0xFF1D4ED8),
@@ -984,7 +907,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: _buildStatusCard(
                   'Menunggu Verifikasi',
-                  '$totalMenungguValidasi',
+                  '$totalMenunggu',
                   Icons.verified_rounded,
                   const Color(0xFFFEF3C7),
                   const Color(0xFFD97706),
@@ -994,49 +917,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-=======
-        return GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: aspectRatio,
-          children: [
-            _buildStatusCard(
-              'Total Laporan',
-              '$totalDiajukan',
-              Icons.folder_rounded,
-              const Color(0xFFE2E8F0),
-              const Color(0xFF1E293B),
-              'Semua Status Laporan',
-            ),
-            _buildStatusCard(
-              'Diproses oleh PUPR',
-              '$totalDiproses',
-              Icons.hourglass_top_rounded,
-              const Color(0xFFDBEAFE),
-              const Color(0xFF1D4ED8),
-              'Diproses PUPR',
-            ),
-            _buildStatusCard(
-              'Selesai Ditangani',
-              '$totalSelesai',
-              Icons.check_circle_rounded,
-              const Color(0xFFD1FAE5),
-              const Color(0xFF059669),
-              'Selesai Diperbaiki',
-            ),
-            _buildStatusCard(
-              'Menunggu Verifikasi',
-              '$totalMenunggu',
-              Icons.verified_rounded,
-              const Color(0xFFFEF3C7),
-              const Color(0xFFD97706),
-              'Menunggu Validasi',
-            ),
-          ],
->>>>>>> 893b51d (feat:notifikasi)
         );
       },
     );
