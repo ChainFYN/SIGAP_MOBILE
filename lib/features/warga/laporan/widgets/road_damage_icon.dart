@@ -8,7 +8,7 @@ class RoadDamageIcon extends StatelessWidget {
     super.key,
     required this.categoryName,
     this.size = 24,
-    this.isSelected = false,  
+    this.isSelected = false,
   });
 
   final String categoryName;
@@ -53,13 +53,11 @@ class _RoadDamageIconPainter extends CustomPainter {
     final h = size.height;
 
     final strokeColor = isSelected
-        ? const Color(0xFF9A3412)
+        ? const Color(0xFF1E3A8A)
         : const Color(0xFF334155);
-    final roadFill = isSelected
-        ? const Color(0xFFFFEDD5)
-        : const Color(0xFFE2E8F0);
+    final roadFill = isSelected ? Colors.white : const Color(0xFFE2E8F0);
     final curbColor = isSelected
-        ? const Color(0xFFEA580C)
+        ? const Color(0xFFBFDBFE)
         : const Color(0xFF64748B);
 
     final outlinePaint = Paint()
@@ -101,7 +99,7 @@ class _RoadDamageIconPainter extends CustomPainter {
     // Left & right road curbs
     final curbPaint = Paint()
       ..color = type == RoadDamageType.bergelombang
-          ? const Color(0xFFEA580C)
+          ? (isSelected ? const Color(0xFFBFDBFE) : const Color(0xFF2563EB))
           : curbColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.09
@@ -167,7 +165,7 @@ class _RoadDamageIconPainter extends CustomPainter {
       case RoadDamageType.bergelombang:
         // 2 simple wavy road bumps across the road
         final wavePaint = Paint()
-          ..color = const Color(0xFFEA580C)
+          ..color = const Color(0xFF2563EB)
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 0.095
           ..strokeCap = StrokeCap.round;
@@ -227,9 +225,7 @@ class _RoadDamageIconPainter extends CustomPainter {
           text: TextSpan(
             text: '?',
             style: TextStyle(
-              color: isSelected
-                  ? const Color(0xFFEA580C)
-                  : const Color(0xFF2563EB),
+              color: const Color(0xFF2563EB),
               fontSize: h * 0.50,
               fontWeight: FontWeight.w900,
               height: 1.0,

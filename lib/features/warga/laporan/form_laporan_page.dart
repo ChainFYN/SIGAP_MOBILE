@@ -82,8 +82,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     int? restoredKec;
     int? restoredDesa;
     int? restoredJalan;
-    int? restoredKat =
-        kat.isNotEmpty ? kat.first['id_kategori'] as int : null;
+    int? restoredKat = kat.isNotEmpty ? kat.first['id_kategori'] as int : null;
     List<Map<String, dynamic>> restoredDesaList = [];
     List<Map<String, dynamic>> restoredJalanList = [];
     File? restoredFile;
@@ -96,7 +95,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       }
 
       final draftKec = (draft['id_kecamatan'] as num?)?.toInt();
-      if (draftKec != null && k.any((item) => item['id_kecamatan'] == draftKec)) {
+      if (draftKec != null &&
+          k.any((item) => item['id_kecamatan'] == draftKec)) {
         restoredKec = draftKec;
         restoredDesaList = await _reportService.getDesa(draftKec);
 
@@ -121,8 +121,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
           if (await file.exists()) {
             final sizeBytes = await file.length();
             final sizeMB = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
-            final fileName =
-                draftFotoPath.split('/').last.split('\\').last;
+            final fileName = draftFotoPath.split('/').last.split('\\').last;
             restoredFile = file;
             restoredPhoto = ReportPhoto(
               fileName: fileName,
@@ -264,8 +263,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                 const SizedBox(height: 16),
                 ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFF7ED),
-                    child: Icon(Icons.camera_alt, color: Color(0xFFEA580C)),
+                    backgroundColor: Color(0xFFEFF6FF),
+                    child: Icon(Icons.camera_alt, color: Color(0xFF2563EB)),
                   ),
                   title: const Text('Ambil dari Kamera'),
                   subtitle: const Text('Gunakan kamera langsung di lokasi'),
@@ -277,7 +276,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFEFF6FF),
-                    child: Icon(Icons.photo_library, color: Color(0xFF1E88E5)),
+                    child: Icon(Icons.photo_library, color: Color(0xFF2563EB)),
                   ),
                   title: const Text('Pilih dari Galeri'),
                   subtitle: const Text('Pilih gambar yang sudah ada'),
@@ -485,8 +484,9 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               ? 'Draf laporan berhasil disimpan ke database lokal (SQLite).'
               : 'Gagal menyimpan draf laporan.',
         ),
-        backgroundColor:
-            saved ? const Color(0xFF0A1D37) : const Color(0xFFDC2626),
+        backgroundColor: saved
+            ? const Color(0xFF2563EB)
+            : const Color(0xFFDC2626),
       ),
     );
   }
@@ -773,11 +773,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
             initialValue: _selectedIdJalan,
             isExpanded: true,
             decoration: _inputDecoration(
-              prefixIcon: const Icon(
-                Icons.add_road_rounded,
-                color: Color(0xFF64748B),
-                size: 20,
-              ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
@@ -938,12 +933,12 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFFFFF7ED)
-                          : const Color(0xFFFAFAFA),
+                          ? const Color(0xFF2563EB)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFFEA580C)
+                            ? const Color(0xFF2563EB)
                             : const Color(0xFFE2E8F0),
                         width: isSelected ? 1.5 : 1,
                       ),
@@ -966,7 +961,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                                   ? FontWeight.bold
                                   : FontWeight.w500,
                               color: isSelected
-                                  ? const Color(0xFFEA580C)
+                                  ? Colors.white
                                   : const Color(0xFF334155),
                             ),
                           ),
@@ -1023,7 +1018,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
             final subtitle = lvl['subtitle'] as String;
             final dotColor = lvl['dotColor'] as Color;
             final isSelected = _selectedUrgensi == title;
-            final isHigh = title == 'Bahaya Tinggi';
 
             return InkWell(
               onTap: () => setState(() => _selectedUrgensi = title),
@@ -1035,17 +1029,11 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? (isHigh
-                            ? const Color(0xFFFEF2F2)
-                            : const Color(0xFFFFFBEB))
-                      : const Color(0xFFFAFAFA),
+                  color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
-                        ? (isHigh
-                              ? const Color(0xFFF87171)
-                              : const Color(0xFFFBBF24))
+                        ? const Color(0xFF2563EB)
                         : const Color(0xFFE2E8F0),
                     width: isSelected ? 1.5 : 1.0,
                   ),
@@ -1059,9 +1047,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isSelected
-                              ? (isHigh
-                                    ? const Color(0xFFEF4444)
-                                    : const Color(0xFFEA580C))
+                              ? const Color(0xFF2563EB)
                               : const Color(0xFFCBD5E1),
                           width: 2,
                         ),
@@ -1071,10 +1057,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                               child: Container(
                                 width: 8,
                                 height: 8,
-                                decoration: BoxDecoration(
-                                  color: isHigh
-                                      ? const Color(0xFFEF4444)
-                                      : const Color(0xFFEA580C),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF2563EB),
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -1093,8 +1077,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: isSelected && isHigh
-                                      ? const Color(0xFFB91C1C)
+                                  color: isSelected
+                                      ? const Color(0xFF1D4ED8)
                                       : const Color(0xFF0F172A),
                                 ),
                               ),
@@ -1171,9 +1155,9 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration(
-        borderColor: const Color(0xFFF97316),
+        borderColor: const Color(0xFF2563EB),
         borderWidth: 1.5,
-        shadowColor: const Color(0xFFF97316).withValues(alpha: 0.08),
+        shadowColor: const Color(0xFF2563EB).withValues(alpha: 0.08),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1183,12 +1167,12 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
+                  color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.camera_alt_outlined,
-                  color: Color(0xFFEA580C),
+                  color: Color(0xFF2563EB),
                   size: 20,
                 ),
               ),
@@ -1215,21 +1199,21 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFDF5),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFDBA74), width: 1.5),
+                border: Border.all(color: const Color(0xFF93C5FD), width: 1.5),
               ),
               child: Column(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFFF7ED),
+                      color: Color(0xFFEFF6FF),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.add_photo_alternate_outlined,
-                      color: Color(0xFFEA580C),
+                      color: Color(0xFF2563EB),
                       size: 26,
                     ),
                   ),
@@ -1371,8 +1355,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
   }
 
   Widget _buildDraftBanner() {
-    final isOfflineFallback =
-        _kecamatanList.isEmpty && _hasSavedDraft;
+    final isOfflineFallback = _kecamatanList.isEmpty && _hasSavedDraft;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -1426,18 +1409,18 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         icon: const Icon(
           Icons.save_outlined,
           size: 18,
-          color: Color(0xFF0A1D37),
+          color: Color(0xFF1D4ED8),
         ),
         label: const Text(
           'Simpan Draf',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF0A1D37),
+            color: Color(0xFF1D4ED8),
           ),
         ),
         style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Color(0xFFCBD5E1)),
+          side: const BorderSide(color: Color(0xFF2563EB)),
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -1455,7 +1438,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       child: ElevatedButton(
         onPressed: _isSubmitting ? null : _submitLaporan,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFEA580C),
+          backgroundColor: const Color(0xFF2563EB),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

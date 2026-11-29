@@ -580,13 +580,12 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                         borderRadius: BorderRadius.circular(6),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: 10,
+                            vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
+                            color: const Color(0xFF2563EB),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
@@ -594,7 +593,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                               Icon(
                                 Icons.map_outlined,
                                 size: 12,
-                                color: Color(0xFF047857),
+                                color: Colors.white,
                               ),
                               SizedBox(width: 4),
                               Text(
@@ -602,7 +601,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF047857),
+                                  color: Colors.white,
                                 ),
                               ),
                             ],

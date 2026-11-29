@@ -19,11 +19,50 @@ class _HomePageState extends State<HomePage> {
   String _riwayatFilter = 'Semua Status Laporan';
   final _reportService = ReportService();
 
+  String _userName = 'Pengguna';
+  String _userEmail = 'warga@sigap.id';
+
   @override
   void initState() {
     super.initState();
+    _loadUserProfile();
     // Ambil laporan terbaru dari Laravel saat Beranda dibuka
     _reportService.fetchReports();
+  }
+
+  void _applyProfile(Map<String, dynamic>? profile) {
+    if (profile == null || !mounted) return;
+    final nestedUser = profile['user'] is Map
+        ? Map<String, dynamic>.from(profile['user'] as Map)
+        : null;
+    final email = (profile['email'] ?? nestedUser?['email'] ?? '')
+        .toString()
+        .trim();
+    final name =
+        (profile['nama_lengkap'] ??
+                profile['name'] ??
+                profile['nama'] ??
+                nestedUser?['nama_lengkap'] ??
+                nestedUser?['name'] ??
+                nestedUser?['nama'] ??
+                '')
+            .toString()
+            .trim();
+    setState(() {
+      if (email.isNotEmpty) {
+        _userEmail = email;
+      }
+      if (name.isNotEmpty) {
+        _userName = name;
+      }
+    });
+  }
+
+  Future<void> _loadUserProfile() async {
+    final cached = await AuthService.getUserProfile();
+    _applyProfile(cached);
+    final fresh = await AuthService().refreshSessionProfile();
+    _applyProfile(fresh);
   }
 
   @override
@@ -49,7 +88,6 @@ class _HomePageState extends State<HomePage> {
                       ? 520.0
                       : mobileWidth;
                   final horizontalPadding = mobileWidth < 340 ? 12.0 : 16.0;
-                  const statusColumns = 2;
 
                   return Center(
                     child: ConstrainedBox(
@@ -68,8 +106,14 @@ class _HomePageState extends State<HomePage> {
                             _buildGreetingSection(),
                             const SizedBox(height: 20),
                             _buildStatusHeader(),
-                            const SizedBox(height: 14),
-                            _buildStatusGrid(statusColumns),
+                            SizedBox(
+                              height: (mobileWidth * 0.02).clamp(6.0, 10.0),
+                            ),
+                            ValueListenableBuilder<List<ReportModel>>(
+                              valueListenable: ReportService.reportsNotifier,
+                              builder: (context, reports, _) =>
+                                  _buildStatusGrid(),
+                            ),
                             const SizedBox(height: 18),
                             _buildWorkflowTimeline(),
                             ValueListenableBuilder<List<ReportModel>>(
@@ -318,16 +362,63 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
-              GestureDetector(
-                onTap: _showAccountPopup,
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
+              // Ikon Notifikasi + Profil (seperti PUPR)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.notifications_outlined,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                      Positioned(
+                        top: 9,
+                        right: 9,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF59E0B),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.person, color: Colors.white),
-                ),
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: _showAccountPopup,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.account_circle_outlined,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -336,7 +427,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _showAccountPopup() {
+  Future<void> _showAccountPopup() async {
+    final cached = await AuthService.getUserProfile();
+    _applyProfile(cached);
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -359,24 +453,27 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                CircleAvatar(
+                const CircleAvatar(
                   radius: 32,
-                  backgroundColor: Colors.blue[800],
-                  child: const Icon(
-                    Icons.person,
+                  backgroundColor: Color(0xFF2563EB),
+                  child: Icon(
+                    Icons.account_circle_outlined,
                     color: Colors.white,
-                    size: 36,
+                    size: 38,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Afan',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                Text(
+                  _userName,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'warga@sigap.id',
-                  style: TextStyle(fontSize: 13, color: Colors.black54),
+                Text(
+                  _userEmail,
+                  style: const TextStyle(fontSize: 13, color: Colors.black54),
                 ),
                 const SizedBox(height: 20),
                 const Divider(height: 1),
@@ -386,7 +483,6 @@ class _HomePageState extends State<HomePage> {
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       Navigator.pop(sheetContext);
-                      ReportService.reportsNotifier.value = [];
                       await AuthService().logout();
                       if (!mounted) return;
                       Navigator.pushAndRemoveUntil(
@@ -440,7 +536,7 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     const SizedBox(height: 6),
                     Text(
-                      'Selamat Datang, Ahmad Pratama',
+                      'Selamat Datang, $_userName',
                       style: TextStyle(
                         fontSize: titleSize,
                         fontWeight: FontWeight.bold,
@@ -500,57 +596,83 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildStatusGrid(int crossAxisCount) {
+  Widget _buildStatusGrid() {
+    final reports = ReportService.reports;
     final totalDiajukan = ReportService.totalSubmitted;
     final totalMenunggu = ReportService.totalWaiting;
+    final totalSelesai = reports.where((r) {
+      final status = (r.status ?? '').toLowerCase();
+      return status.contains('selesai') ||
+          status.contains('bast') ||
+          status.contains('tuntas');
+    }).length;
+    final totalMenungguValidasi = reports.where((r) {
+      final status = (r.status ?? '').toLowerCase();
+      return status.contains('validasi') ||
+          status.contains('menunggu') ||
+          status.contains('verifikasi');
+    }).length;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth =
-            (constraints.maxWidth - (crossAxisCount - 1) * 8) / crossAxisCount;
-        final aspectRatio = cardWidth < 180 ? 1.10 : 1.45;
+        final isNarrow = constraints.maxWidth < 340;
+        final gap = isNarrow
+            ? 6.0
+            : (constraints.maxWidth * 0.02).clamp(6.0, 10.0);
 
-        return GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: aspectRatio,
-          children: [
-            _buildStatusCard(
-              'Total Laporan',
-              '$totalDiajukan',
-              Icons.folder_rounded,
-              const Color(0xFFE2E8F0),
-              const Color(0xFF1E293B),
-              'Semua Status Laporan',
-            ),
-            _buildStatusCard(
-              'Diproses oleh PUPR',
-              '$totalMenunggu',
-              Icons.hourglass_top_rounded,
-              const Color(0xFFDBEAFE),
-              const Color(0xFF1D4ED8),
-              'Diproses PUPR',
-            ),
-            _buildStatusCard(
-              'Selesai Ditangani',
-              '2',
-              Icons.check_circle_rounded,
-              const Color(0xFFD1FAE5),
-              const Color(0xFF059669),
-              'Selesai Diperbaiki',
-            ),
-            _buildStatusCard(
-              'Menunggu Verifikasi',
-              '1',
-              Icons.verified_rounded,
-              const Color(0xFFFEF3C7),
-              const Color(0xFFD97706),
-              'Menunggu Validasi',
-            ),
-          ],
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildStatusCard(
+                  'Total Laporan',
+                  '$totalDiajukan',
+                  Icons.folder_rounded,
+                  const Color(0xFFE2E8F0),
+                  const Color(0xFF1E293B),
+                  'Semua Status Laporan',
+                  compact: isNarrow,
+                ),
+              ),
+              SizedBox(width: gap),
+              Expanded(
+                child: _buildStatusCard(
+                  'Diproses oleh PUPR',
+                  '$totalMenunggu',
+                  Icons.hourglass_top_rounded,
+                  const Color(0xFFDBEAFE),
+                  const Color(0xFF1D4ED8),
+                  'Diproses PUPR',
+                  compact: isNarrow,
+                ),
+              ),
+              SizedBox(width: gap),
+              Expanded(
+                child: _buildStatusCard(
+                  'Selesai Ditangani',
+                  '$totalSelesai',
+                  Icons.check_circle_rounded,
+                  const Color(0xFFD1FAE5),
+                  const Color(0xFF059669),
+                  'Selesai Diperbaiki',
+                  compact: isNarrow,
+                ),
+              ),
+              SizedBox(width: gap),
+              Expanded(
+                child: _buildStatusCard(
+                  'Menunggu Verifikasi',
+                  '$totalMenungguValidasi',
+                  Icons.verified_rounded,
+                  const Color(0xFFFEF3C7),
+                  const Color(0xFFD97706),
+                  'Menunggu Validasi',
+                  compact: isNarrow,
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -562,8 +684,9 @@ class _HomePageState extends State<HomePage> {
     IconData icon,
     Color bg,
     Color iconColor,
-    String filter,
-  ) {
+    String filter, {
+    bool compact = false,
+  }) {
     return GestureDetector(
       onTap: () {
         setState(() {
@@ -572,94 +695,55 @@ class _HomePageState extends State<HomePage> {
         });
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        padding: EdgeInsets.symmetric(
+          vertical: compact ? 12 : 16,
+          horizontal: compact ? 5 : 8,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 120;
-
-            return compact
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Icon(icon, size: 18, color: iconColor),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              count,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey[600],
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          icon,
-                          size: compact ? 18 : 20,
-                          color: iconColor,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        count,
-                        style: TextStyle(
-                          fontSize: compact ? 22 : 24,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: compact ? 10.5 : 11,
-                          color: Colors.grey[600],
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  );
-          },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.all(compact ? 7 : 9),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: compact ? 18 : 22, color: iconColor),
+            ),
+            SizedBox(height: compact ? 8 : 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                count,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: compact ? 20 : 24,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                  height: 1.1,
+                ),
+              ),
+            ),
+            SizedBox(height: compact ? 4 : 5),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 9.5 : 11,
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
+            ),
+          ],
         ),
       ),
     );

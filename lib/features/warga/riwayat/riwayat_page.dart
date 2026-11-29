@@ -173,12 +173,20 @@ class _RiwayatPageState extends State<RiwayatPage> {
                       child: GestureDetector(
                         onTap: widget.onProfileTap,
                         child: Container(
-                          padding: const EdgeInsets.all(10),
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.16),
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2),
+                            ),
                           ),
-                          child: const Icon(Icons.person, color: Colors.white),
+                          child: const Icon(
+                            Icons.account_circle_outlined,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                         ),
                       ),
                     ),
@@ -1020,17 +1028,18 @@ class _RiwayatPageState extends State<RiwayatPage> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue[50],
+                backgroundColor: const Color(0xFF2563EB),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: Text(
+              child: const Text(
                 'Lihat Laporan Pengaduan →',
                 style: TextStyle(
-                  color: Colors.blue[800],
+                  color: Colors.white,
                   fontWeight: FontWeight.bold,
                 ),
               ),
