@@ -59,12 +59,12 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       // Cek peran pengguna dari data respons Laravel
-      final userData = result['data'];
-      final roleName = (userData?['peran']?['nama'] ?? '')
-          .toString()
-          .toLowerCase();
+      final rawUser = result['data'];
+      final userData = rawUser is Map
+          ? Map<String, dynamic>.from(rawUser)
+          : null;
 
-      final Widget tujuan = (roleName == 'pupr' || roleName == 'mandor')
+      final Widget tujuan = AuthService.isPuprRole(userData)
           ? const PuprDashboardPage()
           : const HomePage();
 

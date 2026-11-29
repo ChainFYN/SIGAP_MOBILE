@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/dio_client.dart';
 import '../models/pupr_task_model.dart';
+import 'draft_database_service.dart';
 import 'location_nav_service.dart';
 
 class PuprService {
@@ -22,8 +24,9 @@ class PuprService {
   static final ValueNotifier<List<PuprTaskModel>> tasksNotifier =
       ValueNotifier<List<PuprTaskModel>>([]);
 
-  // Draf Lokal (Offline-first cache)
-  static final Map<String, Map<String, dynamic>> _offlineDrafts = {};
+  // Cache ID draf tersimpan (sumber utama di SQLite / fallback Web)
+  static final DraftDatabaseService _draftDb = DraftDatabaseService();
+  static final Set<String> _draftTaskIds = {};
 
   // KPI Counter (dinamis mengikuti statusTugas: Selesai hanya untuk ACC)
   static int get countDikerjakan =>
@@ -40,6 +43,7 @@ class PuprService {
 
   /// Mengambil daftar tugas dari Laravel (GET /api/pupr/tasks)
   Future<List<PuprTaskModel>> fetchTasks() async {
+    await loadDraftIds();
     try {
       final response = await _dio.get(ApiConstants.puprTasks);
       if (response.data['success'] == true) {
@@ -65,11 +69,23 @@ class PuprService {
     );
   }
 
-  /// Simpan draf offline lokal
+  static Future<void> loadDraftIds() async {
+    try {
+      final ids = await _draftDb.getPuprDraftIds();
+      _draftTaskIds
+        ..clear()
+        ..addAll(ids);
+    } catch (e) {
+      debugPrint('Error loadDraftIds: $e');
+    }
+  }
+
+  /// Simpan draf offline lokal ke SQLite (atau fallback Web)
   static Future<bool> saveDraft({
     required String taskId,
     required int persentase,
     required String tahap,
+    int? tahapKe,
     required String catatan,
     required String metodePenanganan,
     required String volumeKerusakan,
@@ -78,23 +94,94 @@ class PuprService {
     String? targetSelesai,
     String? fotoProgresPath,
   }) async {
-    _offlineDrafts[taskId] = {
-      'taskId': taskId,
-      'persentase': persentase,
-      'tahap': tahap,
-      'catatan': catatan,
-      'metodePenanganan': metodePenanganan,
-      'volumeKerusakan': volumeKerusakan,
-      'materials': materials.map((m) => m.toJson()).toList(),
-      'estimasiAnggaran': estimasiAnggaran,
-      'targetSelesai': targetSelesai,
-      'fotoProgresPath': fotoProgresPath,
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-    return true;
+    try {
+      final resolvedTahapKe =
+          tahapKe ??
+          (persentase >= 100
+              ? 4
+              : persentase >= 75
+              ? 3
+              : persentase >= 50
+              ? 2
+              : persentase > 0
+              ? 1
+              : 0);
+
+      await _draftDb.savePuprDraft({
+        'task_id': taskId,
+        'persentase': persentase,
+        'tahap': tahap,
+        'tahap_ke': resolvedTahapKe,
+        'catatan': catatan,
+        'metode_penanganan': metodePenanganan,
+        'volume_kerusakan': volumeKerusakan,
+        'materials_json': jsonEncode(
+          materials.map((m) => m.toJson()).toList(),
+        ),
+        'estimasi_anggaran': estimasiAnggaran,
+        'target_selesai': targetSelesai,
+        'foto_progres_path': fotoProgresPath,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+      _draftTaskIds.add(taskId);
+      return true;
+    } catch (e) {
+      debugPrint('Error saveDraft: $e');
+      return false;
+    }
   }
 
-  static bool hasDraft(String taskId) => _offlineDrafts.containsKey(taskId);
+  static Future<Map<String, dynamic>?> getDraft(String taskId) async {
+    try {
+      final row = await _draftDb.getPuprDraft(taskId);
+      if (row == null) {
+        _draftTaskIds.remove(taskId);
+        return null;
+      }
+      _draftTaskIds.add(taskId);
+
+      List<Map<String, dynamic>> parsedMaterials = [];
+      final rawMaterials = row['materials_json']?.toString();
+      if (rawMaterials != null && rawMaterials.isNotEmpty) {
+        final decoded = jsonDecode(rawMaterials);
+        if (decoded is List) {
+          parsedMaterials = decoded
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+        }
+      }
+
+      return {
+        'taskId': row['task_id']?.toString() ?? taskId,
+        'persentase': (row['persentase'] as num?)?.toInt() ?? 0,
+        'tahap': row['tahap']?.toString() ?? '',
+        'tahapKe': (row['tahap_ke'] as num?)?.toInt() ?? 0,
+        'catatan': row['catatan']?.toString() ?? '',
+        'metodePenanganan': row['metode_penanganan']?.toString() ?? '',
+        'volumeKerusakan': row['volume_kerusakan']?.toString() ?? '',
+        'materials': parsedMaterials,
+        'estimasiAnggaran': row['estimasi_anggaran']?.toString(),
+        'targetSelesai': row['target_selesai']?.toString(),
+        'fotoProgresPath': row['foto_progres_path']?.toString(),
+        'updatedAt': row['updated_at']?.toString(),
+      };
+    } catch (e) {
+      debugPrint('Error getDraft: $e');
+      return null;
+    }
+  }
+
+  static Future<void> deleteDraft(String taskId) async {
+    _draftTaskIds.remove(taskId);
+    try {
+      await _draftDb.deletePuprDraft(taskId);
+    } catch (e) {
+      debugPrint('Error deleteDraft: $e');
+    }
+  }
+
+  static bool hasDraft(String taskId) => _draftTaskIds.contains(taskId);
 
   /// Update progres lapangan & sinkronisasi ke server Laravel
   static Future<bool> submitProgres({
@@ -198,7 +285,7 @@ class PuprService {
       );
 
       if (response.data['success'] == true) {
-        _offlineDrafts.remove(taskId);
+        await deleteDraft(taskId);
         await fetchTasks();
         return true;
       }

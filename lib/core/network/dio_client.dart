@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/auth_service.dart';
 import '../constants/api_constants.dart';
 
 class DioClient {
   static final DioClient _instance = DioClient._internal();
   late final Dio dio;
+  bool _isHandlingUnauthorized = false;
 
   factory DioClient() => _instance;
 
@@ -30,10 +32,27 @@ class DioClient {
           }
           return handler.next(options);
         },
-        onError: (DioException error, handler) {
-          // Tangani jika terjadi error 401 (Unauthenticated)
-          if (error.response?.statusCode == 401) {
-            // Bisa diarahkan ke logout atau bersihkan token
+        onError: (DioException error, handler) async {
+          // Tangani jika terjadi error 401 (Unauthenticated) pada endpoint terproteksi
+          final path = error.requestOptions.path;
+          final isAuthEndpoint =
+              path.endsWith('/login') ||
+              path.endsWith('/register') ||
+              path.endsWith('/logout');
+
+          if (error.response?.statusCode == 401 &&
+              !isAuthEndpoint &&
+              !_isHandlingUnauthorized) {
+            final hadToken = await AuthService.isLoggedIn();
+            if (hadToken) {
+              _isHandlingUnauthorized = true;
+              try {
+                await AuthService.clearLocalSession();
+                AuthService.onUnauthorized?.call();
+              } finally {
+                _isHandlingUnauthorized = false;
+              }
+            }
           }
           return handler.next(error);
         },

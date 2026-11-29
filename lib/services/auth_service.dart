@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/dio_client.dart';
 
 class AuthService {
   final Dio _dio = DioClient().dio;
+
+  /// Callback opsional ketika server mengembalikan 401 (sesi tidak valid).
+  static VoidCallback? onUnauthorized;
 
   /// Melakukan login ke backend Laravel
   Future<Map<String, dynamic>> login({
@@ -132,17 +136,26 @@ class AuthService {
     }
   }
 
-  /// Logout dari server dan hapus sesi lokal
-  Future<void> logout() async {
-    try {
-      await _dio.post('${ApiConstants.baseUrl}/logout');
-    } catch (_) {
-      // Abaikan jika network error saat logout
-    }
-
+  /// Hapus token & profil lokal di perangkat
+  static Future<void> clearLocalSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
     await prefs.remove('user_profile');
+  }
+
+  /// Logout dari server (di latar belakang) dan hapus sesi lokal segera
+  Future<void> logout() async {
+    final token = await getToken();
+    await clearLocalSession();
+
+    if (token != null && token.isNotEmpty) {
+      _dio
+          .post(
+            '${ApiConstants.baseUrl}/logout',
+            options: Options(headers: {'Authorization': 'Bearer $token'}),
+          )
+          .then((_) {}, onError: (_) {});
+    }
   }
 
   /// Ambil token Sanctum yang tersimpan
@@ -156,7 +169,12 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     final profileJson = prefs.getString('user_profile');
     if (profileJson != null && profileJson.isNotEmpty) {
-      return jsonDecode(profileJson) as Map<String, dynamic>;
+      try {
+        final decoded = jsonDecode(profileJson);
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {}
     }
     return null;
   }
@@ -165,5 +183,26 @@ class AuthService {
   static Future<bool> isLoggedIn() async {
     final token = await getToken();
     return token != null && token.isNotEmpty;
+  }
+
+  /// Mengembalikan profil tersimpan jika token aktif masih tersedia
+  static Future<Map<String, dynamic>?> getSavedSessionProfile() async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) return null;
+
+    final profile = await getUserProfile();
+    if (profile == null) {
+      await clearLocalSession();
+      return null;
+    }
+    return profile;
+  }
+
+  /// Mengecek apakah peran pengguna adalah tim lapangan PUPR/Mandor
+  static bool isPuprRole(Map<String, dynamic>? userData) {
+    final peran = userData?['peran'];
+    final roleName =
+        (peran is Map ? peran['nama'] : '')?.toString().toLowerCase() ?? '';
+    return roleName == 'pupr' || roleName == 'mandor';
   }
 }

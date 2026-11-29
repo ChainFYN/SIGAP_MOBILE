@@ -1,4 +1,5 @@
-import 'dart:typed_data';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -39,6 +40,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   String? _fotoProgresPath;
   Uint8List? _fotoProgresBytes;
   bool _isLoading = false;
+  bool _hasSavedDraft = false;
 
   bool get _isReadOnly =>
       widget.task.statusTugas == 'selesai' ||
@@ -59,18 +61,35 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   @override
   void initState() {
     super.initState();
+    _catatanController = TextEditingController();
+    _volumeController = TextEditingController();
+    _aspalController = TextEditingController();
+    _emulsiController = TextEditingController();
+    _agregatController = TextEditingController();
+    _anggaranController = TextEditingController();
+    _targetSelesaiController = TextEditingController();
+
+    _applyTaskDefaults();
+
+    if (!_isReadOnly) {
+      _loadSavedDraft();
+    }
+  }
+
+  String _formatMaterialQty(double val, {required bool asInt}) {
+    if (val == 0) return '';
+    return asInt ? val.toInt().toString() : val.toString();
+  }
+
+  void _applyTaskDefaults() {
     final isDisposisi = widget.task.statusTugas == 'disposisi';
 
     _selectedTahapKe = isDisposisi ? 0 : widget.task.tahapKe;
     _selectedPersen = isDisposisi ? 0 : widget.task.progresPersen;
     _selectedTahapNama = isDisposisi ? '' : widget.task.tahapAktif;
 
-    _catatanController = TextEditingController(
-      text: isDisposisi ? '' : widget.task.catatanTeknis,
-    );
-    _volumeController = TextEditingController(
-      text: isDisposisi ? '' : widget.task.volumeKerusakan,
-    );
+    _catatanController.text = isDisposisi ? '' : widget.task.catatanTeknis;
+    _volumeController.text = isDisposisi ? '' : widget.task.volumeKerusakan;
     _selectedMetode = (!isDisposisi && widget.task.metodePenanganan.isNotEmpty)
         ? widget.task.metodePenanganan
         : null;
@@ -81,24 +100,91 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     String initialMaterial(int index, String fallback) {
       if (isDisposisi) return '';
       if (widget.task.materials.length > index) {
-        final val = widget.task.materials[index].realisasi;
-        if (val == 0) return '';
-        return index == 1 ? val.toInt().toString() : val.toString();
+        return _formatMaterialQty(
+          widget.task.materials[index].realisasi,
+          asInt: index == 1,
+        );
       }
       return fallback;
     }
 
-    _aspalController = TextEditingController(text: initialMaterial(0, '2.8'));
-    _emulsiController = TextEditingController(text: initialMaterial(1, '35'));
-    _agregatController = TextEditingController(text: initialMaterial(2, '3.0'));
-    _anggaranController = TextEditingController(
-      text: isDisposisi ? '' : widget.task.spk.paguAnggaran,
-    );
-    _targetSelesaiController = TextEditingController(
-      text: isDisposisi ? '' : widget.task.spk.targetSelesai,
-    );
+    _aspalController.text = initialMaterial(0, '2.8');
+    _emulsiController.text = initialMaterial(1, '35');
+    _agregatController.text = initialMaterial(2, '3.0');
+    _anggaranController.text = isDisposisi ? '' : widget.task.spk.paguAnggaran;
+    _targetSelesaiController.text =
+        isDisposisi ? '' : widget.task.spk.targetSelesai;
 
     _fotoProgresPath = isDisposisi ? null : widget.task.fotoProgresPath;
+    _fotoProgresBytes = null;
+  }
+
+  Future<void> _loadSavedDraft() async {
+    final draft = await PuprService.getDraft(widget.task.id);
+    if (!mounted || draft == null) return;
+
+    String? restoredFotoPath;
+    Uint8List? restoredBytes;
+    final rawPath = draft['fotoProgresPath']?.toString();
+    if (rawPath != null && rawPath.isNotEmpty) {
+      if (rawPath.startsWith('http') || kIsWeb) {
+        restoredFotoPath = rawPath;
+      } else {
+        try {
+          final file = File(rawPath);
+          if (await file.exists()) {
+            restoredBytes = await file.readAsBytes();
+            restoredFotoPath = rawPath;
+          }
+        } catch (e) {
+          debugPrint('Gagal membaca foto draf PUPR: $e');
+        }
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _selectedTahapKe = (draft['tahapKe'] as int?) ?? _selectedTahapKe;
+      _selectedPersen = (draft['persentase'] as int?) ?? _selectedPersen;
+      _selectedTahapNama = draft['tahap']?.toString() ?? _selectedTahapNama;
+
+      _catatanController.text = draft['catatan']?.toString() ?? '';
+      _volumeController.text = draft['volumeKerusakan']?.toString() ?? '';
+
+      final metode = draft['metodePenanganan']?.toString() ?? '';
+      if (metode.isNotEmpty) {
+        if (!_metodeList.contains(metode)) {
+          _metodeList.add(metode);
+        }
+        _selectedMetode = metode;
+      } else {
+        _selectedMetode = null;
+      }
+
+      final materials = draft['materials'];
+      if (materials is List && materials.isNotEmpty) {
+        void applyMaterial(int idx, TextEditingController ctrl, bool asInt) {
+          if (idx < materials.length && materials[idx] is Map) {
+            final realisasi =
+                (materials[idx]['realisasi'] as num?)?.toDouble() ?? 0.0;
+            ctrl.text = _formatMaterialQty(realisasi, asInt: asInt);
+          }
+        }
+
+        applyMaterial(0, _aspalController, false);
+        applyMaterial(1, _emulsiController, true);
+        applyMaterial(2, _agregatController, false);
+      }
+
+      _anggaranController.text = draft['estimasiAnggaran']?.toString() ?? '';
+      _targetSelesaiController.text = draft['targetSelesai']?.toString() ?? '';
+
+      if (restoredFotoPath != null) {
+        _fotoProgresPath = restoredFotoPath;
+        _fotoProgresBytes = restoredBytes;
+      }
+      _hasSavedDraft = true;
+    });
   }
 
   @override
@@ -189,7 +275,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
       final bytes = await picked.readAsBytes();
       if (!mounted) return;
       setState(() {
-        _fotoProgresPath = picked.name;
+        _fotoProgresPath = kIsWeb ? picked.name : picked.path;
         _fotoProgresBytes = bytes;
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -379,10 +465,11 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   Future<void> _simpanDraf() async {
     final updatedMaterials = _buildUpdatedMaterials();
 
-    await PuprService.saveDraft(
+    final saved = await PuprService.saveDraft(
       taskId: widget.task.id,
       persentase: _selectedPersen,
       tahap: _selectedTahapNama,
+      tahapKe: _selectedTahapKe,
       catatan: _catatanController.text.trim(),
       metodePenanganan: _selectedMetode ?? '',
       volumeKerusakan: _volumeController.text.trim(),
@@ -392,16 +479,35 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
       fotoProgresPath: _fotoProgresPath,
     );
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Draf berhasil disimpan di memori lokal perangkat (Offline Cache).',
-          ),
-          backgroundColor: Color(0xFF0A1D37),
+    if (!mounted) return;
+    setState(() => _hasSavedDraft = saved);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? 'Draf berhasil disimpan ke database lokal (SQLite).'
+              : 'Gagal menyimpan draf lokal.',
         ),
-      );
-    }
+        backgroundColor:
+            saved ? const Color(0xFF0A1D37) : const Color(0xFFDC2626),
+      ),
+    );
+  }
+
+  Future<void> _hapusDraf() async {
+    await PuprService.deleteDraft(widget.task.id);
+    if (!mounted) return;
+    setState(() {
+      _applyTaskDefaults();
+      _hasSavedDraft = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Draf lokal dihapus & form dikembalikan ke data server.'),
+        backgroundColor: Color(0xFF475569),
+      ),
+    );
   }
 
   @override
@@ -1669,25 +1775,56 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: _hasSavedDraft
+            ? const Color(0xFFEFF6FF)
+            : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(
+          color: _hasSavedDraft
+              ? const Color(0xFF93C5FD)
+              : const Color(0xFFCBD5E1),
+        ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          Icon(Icons.save_outlined, size: 18, color: Color(0xFF0A1D37)),
-          SizedBox(width: 8),
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            _hasSavedDraft
+                ? Icons.cloud_off_rounded
+                : Icons.save_outlined,
+            size: 18,
+            color: _hasSavedDraft
+                ? const Color(0xFF1D4ED8)
+                : const Color(0xFF0A1D37),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Mode Offline-First Aktif: Draf tersimpan di penyimpanan lokal perangkat (Hive/SQLite) & otomatis sinkron saat sinyal 4G/WiFi kembali stabil.',
+              _hasSavedDraft
+                  ? 'Draf lokal (SQLite) aktif dan otomatis dimuat. Anda bisa melanjutkan pengisian atau menghapus draf.'
+                  : 'Penyimpanan Draf Lokal (SQLite): Klik "Simpan Draf" untuk menyimpan sementara isian form di perangkat meski aplikasi ditutup.',
               style: TextStyle(
                 fontSize: 11,
-                color: Color(0xFF334155),
+                color: _hasSavedDraft
+                    ? const Color(0xFF1E3A8A)
+                    : const Color(0xFF334155),
                 height: 1.35,
               ),
             ),
           ),
+          if (_hasSavedDraft)
+            TextButton(
+              onPressed: _hapusDraf,
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFDC2626),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+              ),
+              child: const Text(
+                'Hapus',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
         ],
       ),
     );

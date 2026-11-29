@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/report_model.dart';
+import '../../../services/auth_service.dart';
 import '../../../services/report_service.dart';
 import '../laporan/form_laporan_page.dart';
 import '../riwayat/detail_tiket_page.dart';
@@ -383,8 +384,10 @@ class _HomePageState extends State<HomePage> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
                       Navigator.pop(sheetContext);
+                      await AuthService().logout();
+                      if (!mounted) return;
                       Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(

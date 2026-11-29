@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/pupr_task_model.dart';
+import '../services/auth_service.dart';
 import '../services/pupr_service.dart';
 import '../services/location_nav_service.dart';
 import 'pupr_form_progres_page.dart';
@@ -254,8 +255,10 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(sheetContext);
+                    await AuthService().logout();
+                    if (!mounted) return;
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(

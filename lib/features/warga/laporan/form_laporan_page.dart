@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../models/report_model.dart';
@@ -48,6 +49,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
   // File foto asli yang dipilih dari kamera/galeri
   File? _selectedFile;
   bool _isSubmitting = false;
+  bool _hasSavedDraft = false;
+  int _draftEpoch = 0;
 
   // Daftar foto hasil pemilihan kamera atau galeri
   final List<ReportPhoto> _photos = [];
@@ -74,15 +77,100 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     setState(() => _isLoadingMaster = true);
     final k = await _reportService.getKecamatan();
     final kat = await _reportService.getKategori();
+    final draft = await ReportService.getWargaDraft();
+
+    int? restoredKec;
+    int? restoredDesa;
+    int? restoredJalan;
+    int? restoredKat =
+        kat.isNotEmpty ? kat.first['id_kategori'] as int : null;
+    List<Map<String, dynamic>> restoredDesaList = [];
+    List<Map<String, dynamic>> restoredJalanList = [];
+    File? restoredFile;
+    ReportPhoto? restoredPhoto;
+
+    if (draft != null) {
+      final draftKat = (draft['id_kategori'] as num?)?.toInt();
+      if (draftKat != null && kat.any((c) => c['id_kategori'] == draftKat)) {
+        restoredKat = draftKat;
+      }
+
+      final draftKec = (draft['id_kecamatan'] as num?)?.toInt();
+      if (draftKec != null && k.any((item) => item['id_kecamatan'] == draftKec)) {
+        restoredKec = draftKec;
+        restoredDesaList = await _reportService.getDesa(draftKec);
+
+        final draftDesa = (draft['id_desa'] as num?)?.toInt();
+        if (draftDesa != null &&
+            restoredDesaList.any((item) => item['id_desa'] == draftDesa)) {
+          restoredDesa = draftDesa;
+          restoredJalanList = await _reportService.getJalan(draftDesa);
+
+          final draftJalan = (draft['id_jalan'] as num?)?.toInt();
+          if (draftJalan != null &&
+              restoredJalanList.any((item) => item['id_jalan'] == draftJalan)) {
+            restoredJalan = draftJalan;
+          }
+        }
+      }
+
+      final draftFotoPath = draft['foto_path']?.toString();
+      if (!kIsWeb && draftFotoPath != null && draftFotoPath.isNotEmpty) {
+        try {
+          final file = File(draftFotoPath);
+          if (await file.exists()) {
+            final sizeBytes = await file.length();
+            final sizeMB = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
+            final fileName =
+                draftFotoPath.split('/').last.split('\\').last;
+            restoredFile = file;
+            restoredPhoto = ReportPhoto(
+              fileName: fileName,
+              size: '$sizeMB MB',
+              tag: draft['foto_tag']?.toString() ?? 'Foto Draf',
+              time: draft['foto_time']?.toString() ?? 'Tersimpan',
+            );
+          }
+        } catch (e) {
+          debugPrint('Gagal memuat foto draf Warga: $e');
+        }
+      }
+    }
 
     if (!mounted) return;
     setState(() {
       _kecamatanList = k;
       _kategoriList = kat;
-      if (_kategoriList.isNotEmpty) {
-        _selectedIdKategori = _kategoriList.first['id_kategori'] as int;
-      }
+      _selectedIdKategori = restoredKat;
       _isLoadingMaster = false;
+
+      if (draft != null) {
+        _selectedIdKecamatan = restoredKec;
+        _desaList = restoredDesaList;
+        _selectedIdDesa = restoredDesa;
+        _jalanList = restoredJalanList;
+        _selectedIdJalan = restoredJalan;
+
+        final urgensi = draft['tingkat_bahaya']?.toString();
+        if (urgensi != null && urgensi.isNotEmpty) {
+          _selectedUrgensi = urgensi;
+        }
+        final koordinat = draft['koordinat']?.toString();
+        if (koordinat != null && koordinat.isNotEmpty) {
+          _koordinat = koordinat;
+        }
+        _jalanPatokanController.text = draft['patokan']?.toString() ?? '';
+        _deskripsiController.text = draft['deskripsi']?.toString() ?? '';
+
+        if (restoredFile != null && restoredPhoto != null) {
+          _selectedFile = restoredFile;
+          _photos
+            ..clear()
+            ..add(restoredPhoto);
+        }
+        _hasSavedDraft = true;
+        _draftEpoch++;
+      }
     });
   }
 
@@ -338,6 +426,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     setState(() => _isSubmitting = false);
 
     if (result['success'] == true) {
+      _hasSavedDraft = false;
       // Ambil ulang list laporan agar halaman Beranda & Riwayat langsung terupdate
       await _reportService.fetchReports();
 
@@ -371,6 +460,66 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     }
   }
 
+  Future<void> _simpanDraf() async {
+    final saved = await ReportService.saveWargaDraft(
+      idKecamatan: _selectedIdKecamatan,
+      idDesa: _selectedIdDesa,
+      idJalan: _selectedIdJalan,
+      idKategori: _selectedIdKategori,
+      tingkatBahaya: _selectedUrgensi,
+      koordinat: _koordinat,
+      patokan: _jalanPatokanController.text.trim(),
+      deskripsi: _deskripsiController.text.trim(),
+      fotoPath: kIsWeb ? null : _selectedFile?.path,
+      fotoTag: _photos.isNotEmpty ? _photos.first.tag : null,
+      fotoTime: _photos.isNotEmpty ? _photos.first.time : null,
+    );
+
+    if (!mounted) return;
+    setState(() => _hasSavedDraft = saved);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? 'Draf laporan berhasil disimpan ke database lokal (SQLite).'
+              : 'Gagal menyimpan draf laporan.',
+        ),
+        backgroundColor:
+            saved ? const Color(0xFF0A1D37) : const Color(0xFFDC2626),
+      ),
+    );
+  }
+
+  Future<void> _hapusDraf() async {
+    await ReportService.deleteWargaDraft();
+    if (!mounted) return;
+    setState(() {
+      _selectedIdKecamatan = null;
+      _selectedIdDesa = null;
+      _selectedIdJalan = null;
+      _desaList = [];
+      _jalanList = [];
+      _selectedIdKategori = _kategoriList.isNotEmpty
+          ? _kategoriList.first['id_kategori'] as int
+          : null;
+      _selectedUrgensi = 'Bahaya Tinggi';
+      _jalanPatokanController.clear();
+      _deskripsiController.clear();
+      _selectedFile = null;
+      _photos.clear();
+      _hasSavedDraft = false;
+      _draftEpoch++;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Draf laporan lokal dihapus.'),
+        backgroundColor: Color(0xFF475569),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -384,6 +533,10 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildPageHeader(),
+              if (_hasSavedDraft) ...[
+                const SizedBox(height: 14),
+                _buildDraftBanner(),
+              ],
               const SizedBox(height: 20),
               _buildLokasiSection(),
               const SizedBox(height: 20),
@@ -394,6 +547,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               _buildDokumentasiSection(),
               const SizedBox(height: 24),
               _buildSubmitButton(),
+              const SizedBox(height: 10),
+              _buildDraftButton(),
             ],
           ),
         ),
@@ -506,6 +661,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                     _buildRequiredLabel('Kecamatan'),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<int>(
+                      key: ValueKey('warga_kec_$_draftEpoch'),
                       initialValue: _selectedIdKecamatan,
                       isExpanded: true,
                       decoration: _inputDecoration(
@@ -556,6 +712,9 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<int>(
+                      key: ValueKey(
+                        'warga_desa_${_draftEpoch}_${_selectedIdKecamatan ?? "none"}',
+                      ),
                       initialValue: _selectedIdDesa,
                       isExpanded: true,
                       decoration: _inputDecoration(
@@ -608,6 +767,9 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
           ),
           const SizedBox(height: 6),
           DropdownButtonFormField<int>(
+            key: ValueKey(
+              'warga_jalan_${_draftEpoch}_${_selectedIdDesa ?? "none"}',
+            ),
             initialValue: _selectedIdJalan,
             isExpanded: true,
             decoration: _inputDecoration(
@@ -1204,6 +1366,83 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildDraftBanner() {
+    final isOfflineFallback =
+        _kecamatanList.isEmpty && _hasSavedDraft;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF93C5FD)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.description_outlined,
+            size: 18,
+            color: Color(0xFF1D4ED8),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isOfflineFallback
+                  ? 'Draf tersimpan dimuat (sambungkan internet untuk memuat ulang daftar kecamatan/jalan).'
+                  : 'Draf laporan tersimpan (SQLite) dimuat. Anda bisa langsung melanjutkan pengisian.',
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF1E3A8A),
+                height: 1.35,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _hapusDraf,
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFDC2626),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+            ),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDraftButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 46,
+      child: OutlinedButton.icon(
+        onPressed: _isSubmitting ? null : _simpanDraf,
+        icon: const Icon(
+          Icons.save_outlined,
+          size: 18,
+          color: Color(0xFF0A1D37),
+        ),
+        label: const Text(
+          'Simpan Draf',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF0A1D37),
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: Color(0xFFCBD5E1)),
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
     );
   }

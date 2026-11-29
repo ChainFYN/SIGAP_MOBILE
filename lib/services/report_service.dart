@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/dio_client.dart';
 import '../models/report_model.dart';
+import 'draft_database_service.dart';
 
 class ReportService {
   final Dio _dio = DioClient().dio;
+  static final DraftDatabaseService _draftDb = DraftDatabaseService();
 
   // Notifier untuk reaktivitas UI lokal (Riwayat / List)
   static final ValueNotifier<List<ReportModel>> reportsNotifier =
@@ -157,6 +159,7 @@ class ReportService {
 
       final resData = response.data;
       if (resData['success'] == true) {
+        await deleteWargaDraft();
         return {
           'success': true,
           'message': resData['message'] ?? 'Laporan berhasil dikirim!',
@@ -196,6 +199,60 @@ class ReportService {
         'success': false,
         'message': 'Terjadi kesalahan tidak terduga: $e',
       };
+    }
+  }
+
+  // === DRAF LOKAL WARGA (SQLite / Fallback Web) ===
+
+  static Future<bool> saveWargaDraft({
+    int? idKecamatan,
+    int? idDesa,
+    int? idJalan,
+    int? idKategori,
+    required String tingkatBahaya,
+    required String koordinat,
+    required String patokan,
+    required String deskripsi,
+    String? fotoPath,
+    String? fotoTag,
+    String? fotoTime,
+  }) async {
+    try {
+      await _draftDb.saveWargaDraft({
+        'id_kecamatan': idKecamatan,
+        'id_desa': idDesa,
+        'id_jalan': idJalan,
+        'id_kategori': idKategori,
+        'tingkat_bahaya': tingkatBahaya,
+        'koordinat': koordinat,
+        'patokan': patokan,
+        'deskripsi': deskripsi,
+        'foto_path': fotoPath,
+        'foto_tag': fotoTag,
+        'foto_time': fotoTime,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('Error saveWargaDraft: $e');
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> getWargaDraft() async {
+    try {
+      return await _draftDb.getWargaDraft();
+    } catch (e) {
+      debugPrint('Error getWargaDraft: $e');
+      return null;
+    }
+  }
+
+  static Future<void> deleteWargaDraft() async {
+    try {
+      await _draftDb.deleteWargaDraft();
+    } catch (e) {
+      debugPrint('Error deleteWargaDraft: $e');
     }
   }
 }
