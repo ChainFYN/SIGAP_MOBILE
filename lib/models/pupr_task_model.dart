@@ -90,6 +90,11 @@ class PuprTaskModel {
   String? fotoProgresPath;
   String updateTerakhir;
   bool isDraft;
+  String statusTugas; // 'dikerjakan', 'disposisi', 'selesai'
+  String? noBast;
+  String? statusBast; // 'MENUNGGU_VERIFIKASI', 'DIVERIFIKASI', 'DITOLAK'
+  String? catatanBast;
+  String? tglVerifikasiBast;
 
   PuprTaskModel({
     required this.id,
@@ -117,9 +122,15 @@ class PuprTaskModel {
     this.fotoProgresPath,
     this.updateTerakhir = '16 Nov 2026, 14:41 WIB',
     this.isDraft = false,
+    this.statusTugas = 'dikerjakan',
+    this.noBast,
+    this.statusBast,
+    this.catatanBast,
+    this.tglVerifikasiBast,
   });
 
   PuprTaskModel copyWith({
+    String? statusVerifikasi,
     int? progresPersen,
     String? tahapAktif,
     int? tahapKe,
@@ -127,9 +138,16 @@ class PuprTaskModel {
     String? volumeKerusakan,
     String? catatanTeknis,
     List<MaterialRealisasi>? materials,
+    SpkKantor? spk,
     String? fotoProgresPath,
     String? updateTerakhir,
     bool? isDraft,
+    String? statusTugas,
+    String? noBast,
+    String? statusBast,
+    String? catatanBast,
+    String? tglVerifikasiBast,
+    bool clearBastFeedback = false,
   }) {
     return PuprTaskModel(
       id: id,
@@ -137,7 +155,7 @@ class PuprTaskModel {
       jalan: jalan,
       kecamatan: kecamatan,
       kabupaten: kabupaten,
-      statusVerifikasi: statusVerifikasi,
+      statusVerifikasi: statusVerifikasi ?? this.statusVerifikasi,
       statusBahaya: statusBahaya,
       targetWaktu: targetWaktu,
       titikKm: titikKm,
@@ -151,11 +169,18 @@ class PuprTaskModel {
       volumeKerusakan: volumeKerusakan ?? this.volumeKerusakan,
       catatanTeknis: catatanTeknis ?? this.catatanTeknis,
       materials: materials ?? this.materials,
-      spk: spk,
+      spk: spk ?? this.spk,
       fotoAwalUrl: fotoAwalUrl,
       fotoProgresPath: fotoProgresPath ?? this.fotoProgresPath,
       updateTerakhir: updateTerakhir ?? this.updateTerakhir,
       isDraft: isDraft ?? this.isDraft,
+      statusTugas: statusTugas ?? this.statusTugas,
+      noBast: noBast ?? this.noBast,
+      statusBast: clearBastFeedback ? statusBast : (statusBast ?? this.statusBast),
+      catatanBast: clearBastFeedback ? catatanBast : (catatanBast ?? this.catatanBast),
+      tglVerifikasiBast: clearBastFeedback
+          ? tglVerifikasiBast
+          : (tglVerifikasiBast ?? this.tglVerifikasiBast),
     );
   }
 }

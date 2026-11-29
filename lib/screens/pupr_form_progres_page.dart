@@ -1,4 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import '../models/pupr_task_model.dart';
 import '../services/pupr_service.dart';
 
@@ -22,19 +25,32 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   // Controllers
   late TextEditingController _catatanController;
   late TextEditingController _volumeController;
-  late String _selectedMetode;
+  String? _selectedMetode;
 
-  // Controllers Material Terpakai
+  // Controllers Material Terpakai & Anggaran/Target Mandor
   late TextEditingController _aspalController;
   late TextEditingController _emulsiController;
   late TextEditingController _agregatController;
+  late TextEditingController _anggaranController;
+  late TextEditingController _targetSelesaiController;
 
   // Foto Progres
+  final ImagePicker _picker = ImagePicker();
   String? _fotoProgresPath;
+  Uint8List? _fotoProgresBytes;
   bool _isLoading = false;
+
+  bool get _isReadOnly =>
+      widget.task.statusTugas == 'selesai' ||
+      widget.task.statusBast == 'DIVERIFIKASI' ||
+      widget.task.statusBast == 'MENUNGGU_VERIFIKASI';
+
+  bool get _isRevision => widget.task.statusBast == 'DITOLAK';
 
   final List<String> _metodeList = [
     'Deep Patching & Hotmix Overlay',
+    'Full Depth Reclamation',
+    'Patching Manual',
     'Levelling & Cold Mix',
     'Rekonstruksi Base & Surface',
     'Grouting & Seal Coat',
@@ -43,33 +59,53 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   @override
   void initState() {
     super.initState();
-    _selectedTahapKe = widget.task.tahapKe;
-    _selectedPersen = widget.task.progresPersen;
-    _selectedTahapNama = widget.task.tahapAktif;
+    final isDisposisi = widget.task.statusTugas == 'disposisi';
 
-    _catatanController = TextEditingController(text: widget.task.catatanTeknis);
-    _volumeController = TextEditingController(
-      text: widget.task.volumeKerusakan,
+    _selectedTahapKe = isDisposisi ? 0 : widget.task.tahapKe;
+    _selectedPersen = isDisposisi ? 0 : widget.task.progresPersen;
+    _selectedTahapNama = isDisposisi ? '' : widget.task.tahapAktif;
+
+    _catatanController = TextEditingController(
+      text: isDisposisi ? '' : widget.task.catatanTeknis,
     );
-    _selectedMetode = widget.task.metodePenanganan;
+    _volumeController = TextEditingController(
+      text: isDisposisi ? '' : widget.task.volumeKerusakan,
+    );
+    _selectedMetode =
+        (!isDisposisi && widget.task.metodePenanganan.isNotEmpty)
+        ? widget.task.metodePenanganan
+        : null;
+    if (_selectedMetode != null && !_metodeList.contains(_selectedMetode)) {
+      _metodeList.add(_selectedMetode!);
+    }
+
+    String initialMaterial(int index, String fallback) {
+      if (isDisposisi) return '';
+      if (widget.task.materials.length > index) {
+        final val = widget.task.materials[index].realisasi;
+        if (val == 0) return '';
+        return index == 1 ? val.toInt().toString() : val.toString();
+      }
+      return fallback;
+    }
 
     _aspalController = TextEditingController(
-      text: widget.task.materials.isNotEmpty
-          ? widget.task.materials[0].realisasi.toString()
-          : '2.8',
+      text: initialMaterial(0, '2.8'),
     );
     _emulsiController = TextEditingController(
-      text: widget.task.materials.length > 1
-          ? widget.task.materials[1].realisasi.toInt().toString()
-          : '35',
+      text: initialMaterial(1, '35'),
     );
     _agregatController = TextEditingController(
-      text: widget.task.materials.length > 2
-          ? widget.task.materials[2].realisasi.toString()
-          : '3.0',
+      text: initialMaterial(2, '3.0'),
+    );
+    _anggaranController = TextEditingController(
+      text: isDisposisi ? '' : widget.task.spk.paguAnggaran,
+    );
+    _targetSelesaiController = TextEditingController(
+      text: isDisposisi ? '' : widget.task.spk.targetSelesai,
     );
 
-    _fotoProgresPath = widget.task.fotoProgresPath;
+    _fotoProgresPath = isDisposisi ? null : widget.task.fotoProgresPath;
   }
 
   @override
@@ -79,6 +115,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     _aspalController.dispose();
     _emulsiController.dispose();
     _agregatController.dispose();
+    _anggaranController.dispose();
+    _targetSelesaiController.dispose();
     super.dispose();
   }
 
@@ -147,50 +185,151 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     });
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _fotoProgresPath = picked.name;
+        _fotoProgresBytes = bytes;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Foto progres dipilih (${picked.name}).'),
+          backgroundColor: const Color(0xFF059669),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengambil foto: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   void _ambilFotoKamera() {
-    // Simulasi pengambilan gambar kamera lapangan dengan kompresi otomatis
-    setState(() {
-      _fotoProgresPath =
-          'foto_progres_lapangan_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Foto kamera berhasil diambil & dikompresi (1.1 MB).'),
-        backgroundColor: Color(0xFF059669),
-        duration: Duration(seconds: 2),
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.camera_alt_rounded,
+                  color: Color(0xFF059669),
+                ),
+                title: const Text(
+                  'Ambil dari Kamera Lapangan',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library_rounded,
+                  color: Color(0xFF2563EB),
+                ),
+                title: const Text(
+                  'Pilih dari Galeri / File',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Future<void> _submitProgres() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _pilihTargetTanggal() async {
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day).add(
+      const Duration(days: 1),
+    );
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: tomorrow,
+      firstDate: tomorrow,
+      lastDate: DateTime(now.year + 3),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _targetSelesaiController.text = DateFormat('dd MMM yyyy').format(picked);
+      });
+    }
+  }
 
-    setState(() => _isLoading = true);
+  List<MaterialRealisasi> _buildUpdatedMaterials() {
+    String spkAt(int index, String fallback) =>
+        widget.task.materials.length > index
+        ? widget.task.materials[index].rencanaSpk
+        : fallback;
 
-    // Susun material yang diperbarui
-    final updatedMaterials = [
+    return [
       MaterialRealisasi(
         nama: 'Aspal Hotmix Laston AC-WC',
-        rencanaSpk: 'Rencana SPK: 3.2 Ton',
-        realisasi: double.tryParse(_aspalController.text) ?? 2.8,
+        rencanaSpk: spkAt(0, 'Rencana SPK: 3.2 Ton'),
+        realisasi: double.tryParse(_aspalController.text) ?? 0.0,
         satuan: 'Ton',
         iconType: 'truck',
       ),
       MaterialRealisasi(
         nama: 'Emulsi Tack Coat CRS-1',
-        rencanaSpk: 'Rencana SPK: 40 Liter',
-        realisasi: double.tryParse(_emulsiController.text) ?? 35.0,
+        rencanaSpk: spkAt(1, 'Rencana SPK: 40 Liter'),
+        realisasi: double.tryParse(_emulsiController.text) ?? 0.0,
         satuan: 'Liter',
         iconType: 'barrel',
       ),
       MaterialRealisasi(
         nama: 'Lapis Pondasi Agregat Kelas A',
-        rencanaSpk: 'Rencana SPK: 3.0 M³',
-        realisasi: double.tryParse(_agregatController.text) ?? 3.0,
+        rencanaSpk: spkAt(2, 'Rencana SPK: 3.0 M³'),
+        realisasi: double.tryParse(_agregatController.text) ?? 0.0,
         satuan: 'M³',
         iconType: 'aggregate',
       ),
     ];
+  }
+
+  Future<void> _submitProgres() async {
+    if (_selectedTahapKe == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pilih minimal Tahap 1 (25%) terlebih dahulu.'),
+          backgroundColor: Color(0xFFEA580C),
+        ),
+      );
+      return;
+    }
+
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    final updatedMaterials = _buildUpdatedMaterials();
 
     final success = await PuprService.submitProgres(
       taskId: widget.task.id,
@@ -198,9 +337,11 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
       tahap: _selectedTahapNama,
       tahapKe: _selectedTahapKe,
       catatan: _catatanController.text.trim(),
-      metodePenanganan: _selectedMetode,
+      metodePenanganan: _selectedMetode ?? '',
       volumeKerusakan: _volumeController.text.trim(),
       materials: updatedMaterials,
+      estimasiAnggaran: _anggaranController.text.trim(),
+      targetSelesai: _targetSelesaiController.text.trim(),
       fotoProgresPath: _fotoProgresPath,
     );
 
@@ -224,43 +365,23 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           duration: Duration(seconds: 3),
         ),
       );
-      Navigator.pop(context);
+      Navigator.pop(context, true);
     }
   }
 
   Future<void> _simpanDraf() async {
-    final updatedMaterials = [
-      MaterialRealisasi(
-        nama: 'Aspal Hotmix Laston AC-WC',
-        rencanaSpk: 'Rencana SPK: 3.2 Ton',
-        realisasi: double.tryParse(_aspalController.text) ?? 2.8,
-        satuan: 'Ton',
-        iconType: 'truck',
-      ),
-      MaterialRealisasi(
-        nama: 'Emulsi Tack Coat CRS-1',
-        rencanaSpk: 'Rencana SPK: 40 Liter',
-        realisasi: double.tryParse(_emulsiController.text) ?? 35.0,
-        satuan: 'Liter',
-        iconType: 'barrel',
-      ),
-      MaterialRealisasi(
-        nama: 'Lapis Pondasi Agregat Kelas A',
-        rencanaSpk: 'Rencana SPK: 3.0 M³',
-        realisasi: double.tryParse(_agregatController.text) ?? 3.0,
-        satuan: 'M³',
-        iconType: 'aggregate',
-      ),
-    ];
+    final updatedMaterials = _buildUpdatedMaterials();
 
     await PuprService.saveDraft(
       taskId: widget.task.id,
       persentase: _selectedPersen,
       tahap: _selectedTahapNama,
       catatan: _catatanController.text.trim(),
-      metodePenanganan: _selectedMetode,
+      metodePenanganan: _selectedMetode ?? '',
       volumeKerusakan: _volumeController.text.trim(),
       materials: updatedMaterials,
+      estimasiAnggaran: _anggaranController.text.trim(),
+      targetSelesai: _targetSelesaiController.text.trim(),
       fotoProgresPath: _fotoProgresPath,
     );
 
@@ -333,11 +454,20 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               _buildVisualComparisonSection(),
               const SizedBox(height: 14),
 
-              // 5. Banner Offline-First
-              _buildOfflineBanner(),
-              const SizedBox(height: 18),
+              // 5. Banner Offline-First (hanya saat form bisa diedit)
+              if (!_isReadOnly) ...[
+                _buildOfflineBanner(),
+                const SizedBox(height: 14),
+              ],
 
-              // 6. Tombol Aksi
+              // 6. Pesan Verifikasi Kecamatan (ACC / Tolak / Menunggu) sebelum tombol submit
+              if (widget.task.statusTugas == 'selesai' ||
+                  widget.task.statusBast != null) ...[
+                _buildKecamatanDecisionSection(),
+                const SizedBox(height: 16),
+              ],
+
+              // 7. Tombol Aksi
               _buildActionButtons(),
               const SizedBox(height: 24),
             ],
@@ -368,32 +498,79 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Badge Status Pekerjaan
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(
-                  Icons.engineering_rounded,
-                  size: 14,
-                  color: Color(0xFFD97706),
+          Builder(
+            builder: (_) {
+              final isDisposisi = widget.task.statusTugas == 'disposisi';
+              final isBastAcc = widget.task.statusTugas == 'selesai' ||
+                  widget.task.statusBast == 'DIVERIFIKASI';
+              final isBastRejected = widget.task.statusBast == 'DITOLAK';
+              final isBastPending = !isBastAcc &&
+                  !isBastRejected &&
+                  widget.task.statusBast == 'MENUNGGU_VERIFIKASI';
+              final bgColor = isBastRejected
+                  ? const Color(0xFFFEE2E2)
+                  : isBastAcc
+                  ? const Color(0xFFDCFCE7)
+                  : isBastPending
+                  ? const Color(0xFFE0F2FE)
+                  : isDisposisi
+                  ? const Color(0xFFDBEAFE)
+                  : const Color(0xFFFEF3C7);
+              final fgColor = isBastRejected
+                  ? const Color(0xFFDC2626)
+                  : isBastAcc
+                  ? const Color(0xFF15803D)
+                  : isBastPending
+                  ? const Color(0xFF0369A1)
+                  : isDisposisi
+                  ? const Color(0xFF1D4ED8)
+                  : const Color(0xFFD97706);
+              final label = isBastRejected
+                  ? 'DITOLAK KECAMATAN — PERLU REVISI'
+                  : isBastAcc
+                  ? 'ACC KECAMATAN — SELESAI SAH'
+                  : isBastPending
+                  ? '100% — MENUNGGU ACC KECAMATAN'
+                  : isDisposisi
+                  ? 'DISPOSISI BARU PUPR'
+                  : 'SEDANG DIKERJAKAN PUPR';
+              final icon = isBastRejected
+                  ? Icons.warning_amber_rounded
+                  : isBastPending
+                  ? Icons.hourglass_top_rounded
+                  : isDisposisi
+                  ? Icons.assignment_turned_in_rounded
+                  : isBastAcc
+                  ? Icons.check_circle_rounded
+                  : Icons.engineering_rounded;
+
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                SizedBox(width: 5),
-                Text(
-                  'SEDANG DIKERJAKAN PUPR',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFD97706),
-                    letterSpacing: 0.5,
-                  ),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ],
-            ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 14, color: fgColor),
+                    const SizedBox(width: 5),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: fgColor,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
           const SizedBox(height: 10),
           Text(
@@ -550,6 +727,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           const SizedBox(height: 8),
           TextFormField(
             controller: _catatanController,
+            readOnly: _isReadOnly,
             maxLines: 3,
             style: const TextStyle(fontSize: 12),
             decoration: InputDecoration(
@@ -673,7 +851,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     }
 
     return InkWell(
-      onTap: () => _onSelectTahap(tahap, persen, judul),
+      onTap: _isReadOnly ? null : () => _onSelectTahap(tahap, persen, judul),
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -759,7 +937,14 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           DropdownButtonFormField<String>(
             initialValue: _selectedMetode,
             isExpanded: true,
+            hint: const Text(
+              'Pilih Metode Penanganan',
+              style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            ),
             style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+            validator: (val) => (val == null || val.isEmpty)
+                ? 'Pilih metode penanganan terlebih dahulu'
+                : null,
             decoration: InputDecoration(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -779,9 +964,11 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
             items: _metodeList
                 .map((m) => DropdownMenuItem(value: m, child: Text(m)))
                 .toList(),
-            onChanged: (val) {
-              if (val != null) setState(() => _selectedMetode = val);
-            },
+            onChanged: _isReadOnly
+                ? null
+                : (val) {
+                    setState(() => _selectedMetode = val);
+                  },
           ),
 
           const SizedBox(height: 12),
@@ -798,8 +985,14 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           const SizedBox(height: 6),
           TextFormField(
             controller: _volumeController,
+            readOnly: _isReadOnly,
             style: const TextStyle(fontSize: 12),
             decoration: InputDecoration(
+              hintText: 'Contoh: 1.5 M³ (4m x 2.5m x 0.15m)',
+              hintStyle: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF94A3B8),
+              ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
@@ -855,7 +1048,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           _buildMaterialInputItem(
             icon: Icons.local_shipping_outlined,
             title: 'Aspal Hotmix Laston AC-WC',
-            subtitle: 'Rencana SPK: 3.2 Ton',
+            subtitle: widget.task.materials.isNotEmpty
+                ? widget.task.materials[0].rencanaSpk
+                : 'Rencana SPK: 3.2 Ton',
             controller: _aspalController,
             unit: 'Ton',
           ),
@@ -865,7 +1060,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           _buildMaterialInputItem(
             icon: Icons.water_drop_outlined,
             title: 'Emulsi Tack Coat CRS-1',
-            subtitle: 'Rencana SPK: 40 Liter',
+            subtitle: widget.task.materials.length > 1
+                ? widget.task.materials[1].rencanaSpk
+                : 'Rencana SPK: 40 Liter',
             controller: _emulsiController,
             unit: 'Liter',
           ),
@@ -875,19 +1072,21 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           _buildMaterialInputItem(
             icon: Icons.terrain_outlined,
             title: 'Lapis Pondasi Agregat Kelas A',
-            subtitle: 'Rencana SPK: 3.0 M³',
+            subtitle: widget.task.materials.length > 2
+                ? widget.task.materials[2].rencanaSpk
+                : 'Rencana SPK: 3.0 M³',
             controller: _agregatController,
             unit: 'M³',
           ),
 
           const SizedBox(height: 16),
 
-          // Ketetapan DPA/SPK Kantor Header
+          // Estimasi Anggaran & Target Selesai (Diisi Mandor Lapangan)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'KETETAPAN DPA/SPK KANTOR',
+                'ESTIMASI ANGGARAN & TARGET',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -898,15 +1097,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(
-                  'READ-ONLY',
+                  'Input Mandor Lapangan',
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF64748B),
+                    color: Color(0xFFD97706),
                   ),
                 ),
               ),
@@ -914,97 +1113,105 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           ),
           const SizedBox(height: 10),
 
-          // 2 Read-Only SPK Cards
           Row(
             children: [
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF0F9FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFBAE6FD)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Estimasi Pagu Anggaran',
-                        style: TextStyle(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Estimasi Anggaran (Rp)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _anggaranController,
+                      readOnly: _isReadOnly,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Contoh: Rp 8.450.000',
+                        hintStyle: const TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        widget.task.spk.paguAnggaran,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Tercatat di SPK/DPA PUPR',
-                        style: TextStyle(
-                          fontSize: 10,
+                          fontWeight: FontWeight.normal,
                           color: Color(0xFF94A3B8),
                         ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF0F9FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFBAE6FD)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Target Selesai SPK',
-                        style: TextStyle(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Target Selesai',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _targetSelesaiController,
+                      readOnly: true,
+                      onTap: _isReadOnly ? null : _pilihTargetTanggal,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Pilih Tanggal',
+                        hintStyle: const TextStyle(
                           fontSize: 11,
+                          fontWeight: FontWeight.normal,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        suffixIcon: const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 15,
                           color: Color(0xFF64748B),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.calendar_today_rounded,
-                            size: 13,
-                            color: Color(0xFF0F172A),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            widget.task.spk.targetSelesai,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.task.spk.sisaHariKerja,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF16A34A),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1059,12 +1266,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
             height: 38,
             child: TextFormField(
               controller: controller,
+              readOnly: _isReadOnly,
               textAlign: TextAlign.center,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               decoration: InputDecoration(
+                hintText: '0',
+                hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 filled: true,
                 fillColor: Colors.white,
@@ -1137,7 +1347,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                     ),
                     const SizedBox(height: 6),
                     InkWell(
-                      onTap: _ambilFotoKamera,
+                      onTap: _isReadOnly ? null : _ambilFotoKamera,
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         height: 125,
@@ -1151,21 +1361,58 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                             style: BorderStyle.solid,
                           ),
                         ),
-                        child: _fotoProgresPath != null
+                        child: _fotoProgresBytes != null
+                            ? Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.memory(
+                                      _fotoProgresBytes!,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  if (!_isReadOnly)
+                                    Positioned(
+                                      bottom: 6,
+                                      right: 6,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF065F46),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: const Text(
+                                          'Ganti Foto',
+                                          style: TextStyle(
+                                            fontSize: 8,
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              )
+                            : _fotoProgresPath != null
                             ? Stack(
                                 children: [
                                   Center(
                                     child: Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
-                                      children: const [
-                                        Icon(
+                                      children: [
+                                        const Icon(
                                           Icons.check_circle_rounded,
                                           color: Color(0xFF10B981),
                                           size: 32,
                                         ),
-                                        SizedBox(height: 4),
-                                        Text(
+                                        const SizedBox(height: 4),
+                                        const Text(
                                           'Foto Tersimpan',
                                           style: TextStyle(
                                             fontSize: 11,
@@ -1173,36 +1420,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                                             color: Color(0xFF065F46),
                                           ),
                                         ),
-                                        Text(
-                                          'Klik untuk ganti',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            color: Color(0xFF047857),
+                                        if (!_isReadOnly)
+                                          const Text(
+                                            'Klik untuk ganti',
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              color: Color(0xFF047857),
+                                            ),
                                           ),
-                                        ),
                                       ],
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 6,
-                                    right: 6,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF065F46),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Text(
-                                        '1.1 MB',
-                                        style: TextStyle(
-                                          fontSize: 8,
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
                                     ),
                                   ),
                                 ],
@@ -1356,18 +1582,164 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     );
   }
 
-  // === 6. TOMBOL EKSEKUSI ===
+  // === 6. PESAN VERIFIKASI KECAMATAN (ACC / TOLAK) ===
+  Widget _buildKecamatanDecisionSection() {
+    final statusBast = widget.task.statusBast ?? 'MENUNGGU_VERIFIKASI';
+    final isAcc = statusBast == 'DIVERIFIKASI';
+    final isRejected = statusBast == 'DITOLAK';
+
+    final Color bgColor = isRejected
+        ? const Color(0xFFFEF2F2)
+        : isAcc
+        ? const Color(0xFFECFDF5)
+        : const Color(0xFFF0F9FF);
+    final Color borderColor = isRejected
+        ? const Color(0xFFFECACA)
+        : isAcc
+        ? const Color(0xFFA7F3D0)
+        : const Color(0xFFBAE6FD);
+    final Color accentColor = isRejected
+        ? const Color(0xFFDC2626)
+        : isAcc
+        ? const Color(0xFF059669)
+        : const Color(0xFF0284C7);
+    final Color textColor = isRejected
+        ? const Color(0xFF7F1D1D)
+        : isAcc
+        ? const Color(0xFF064E3B)
+        : const Color(0xFF0C4A6E);
+
+    final String title = isRejected
+        ? 'Pesan Kecamatan: Ditolak (Wajib Revisi)'
+        : isAcc
+        ? 'Pesan Kecamatan: Disetujui (ACC)'
+        : 'Status Verifikasi Kecamatan: Menunggu Pemeriksaan';
+
+    final String defaultMessage = isRejected
+        ? 'Laporan ditolak oleh Kecamatan. Silakan lakukan perbaikan lapangan lalu kirim ulang progres.'
+        : isAcc
+        ? 'Pekerjaan perbaikan jalan telah diperiksa dan disahkan (ACC) oleh pihak Kecamatan.'
+        : 'Laporan 100% telah dikirim dan sedang menunggu hasil pemeriksaan & verifikasi dari Kecamatan.';
+
+    final String message = (widget.task.catatanBast != null &&
+            widget.task.catatanBast!.trim().isNotEmpty)
+        ? widget.task.catatanBast!
+        : defaultMessage;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isRejected
+                    ? Icons.cancel_rounded
+                    : isAcc
+                    ? Icons.verified_rounded
+                    : Icons.hourglass_top_rounded,
+                size: 20,
+                color: accentColor,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: accentColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (widget.task.tglVerifikasiBast != null &&
+              widget.task.tglVerifikasiBast!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Diverifikasi pada: ${widget.task.tglVerifikasiBast}',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: accentColor,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderColor),
+            ),
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: textColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // === 7. TOMBOL EKSEKUSI ===
   Widget _buildActionButtons() {
+    if (_isReadOnly) {
+      return SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: OutlinedButton.icon(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            size: 18,
+            color: Color(0xFF0A1D37),
+          ),
+          label: const Text(
+            'Kembali ke Dashboard PUPR',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF0A1D37),
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: Color(0xFFCBD5E1)),
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Column(
       children: [
-        // Tombol Utama: Oranye
+        // Tombol Utama
         SizedBox(
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
             onPressed: _isLoading ? null : _submitProgres,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEA580C),
+              backgroundColor: _isRevision
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFFEA580C),
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -1383,9 +1755,14 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                       color: Colors.white,
                     ),
                   )
-                : const Text(
-                    'Simpan & Publikasikan Progres Lapangan',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                : Text(
+                    _isRevision
+                        ? 'Simpan & Kirim Ulang Revisi Progres'
+                        : 'Simpan & Publikasikan Progres Lapangan',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
           ),
         ),

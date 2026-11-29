@@ -307,8 +307,11 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Statistik KPI (3 Kartu Ringkas)
-                    _buildKpiSection(),
+                    // Statistik KPI (3 Kartu Ringkas) - Reaktif terhadap tasksNotifier
+                    ValueListenableBuilder<List<PuprTaskModel>>(
+                      valueListenable: PuprService.tasksNotifier,
+                      builder: (context, _, _) => _buildKpiSection(),
+                    ),
                     const SizedBox(height: 16),
 
                     // Segmented Tabs: [ Dikerjakan ] [ Disposisi ] [ Selesai ]
@@ -722,8 +725,35 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
 
   // === TAB CONTENT SWITCHER ===
   Widget _buildTabContent(List<PuprTaskModel> tasks) {
-    if (_selectedTabIndex == 1) {
-      // Disposisi Kosong
+    final String targetStatus = switch (_selectedTabIndex) {
+      1 => 'disposisi',
+      2 => 'selesai',
+      _ => 'dikerjakan',
+    };
+
+    final filteredTasks =
+        tasks.where((t) => t.statusTugas == targetStatus).toList();
+
+    if (filteredTasks.isEmpty) {
+      final (IconData icon, String title, String subtitle) = switch (
+          _selectedTabIndex) {
+        1 => (
+          Icons.inbox_outlined,
+          'Belum Ada Disposisi Baru',
+          'Semua disposisi penanganan PUPR telah dialokasikan.',
+        ),
+        2 => (
+          Icons.task_alt_outlined,
+          'Belum Ada Tugas Selesai',
+          'Tugas yang telah rampung 100% dan diajukan BAST akan muncul di sini.',
+        ),
+        _ => (
+          Icons.construction_outlined,
+          'Tidak Ada Tugas Dikerjakan',
+          'Belum ada tugas lapangan aktif yang sedang ditangani.',
+        ),
+      };
+
       return Container(
         padding: const EdgeInsets.all(32),
         width: double.infinity,
@@ -733,96 +763,39 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         child: Column(
-          children: const [
-            Icon(Icons.inbox_outlined, size: 48, color: Color(0xFF94A3B8)),
-            SizedBox(height: 12),
+          children: [
+            Icon(icon, size: 48, color: const Color(0xFF94A3B8)),
+            const SizedBox(height: 12),
             Text(
-              'Belum Ada Disposisi Baru',
-              style: TextStyle(
+              title,
+              style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
                 color: Color(0xFF334155),
               ),
             ),
-            SizedBox(height: 4),
-            Text(
-              'Semua disposisi penanganan PUPR telah dialokasikan.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (_selectedTabIndex == 2) {
-      // Selesai
-      return Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  '#LP-2026-0791 • Selesai Pekan Ini',
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 11),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    '100% Selesai BAST',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF15803D),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Perbaikan Aspal Jembatan Ciluar',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
-              ),
-            ),
             const SizedBox(height: 4),
-            const Text(
-              'Jl. Raya Mayor Oking No. 88, Kec. Kaliwates',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
             ),
           ],
         ),
       );
     }
 
-    // Tab 0: Dikerjakan (Priority Task Card)
-    if (tasks.isEmpty) {
-      return const Center(child: Text('Tidak ada tugas aktif'));
-    }
-
-    final task = tasks.first;
-    return _buildPriorityTaskCard(task);
+    return Column(
+      children: [
+        for (int i = 0; i < filteredTasks.length; i++) ...[
+          _buildPriorityTaskCard(filteredTasks[i]),
+          if (i < filteredTasks.length - 1) const SizedBox(height: 16),
+        ],
+      ],
+    );
   }
 
-  // === KARTU TUGAS AKTIF (PRIORITY TASK CARD) ===
+  // === KARTU TUGAS (TEMPLATE SERAGAM: DIKERJAKAN, DISPOSISI, SELESAI) ===
   Widget _buildPriorityTaskCard(PuprTaskModel task) {
     final distanceMeters = PuprService.getDistanceToTask(task);
     final distanceText = LocationNavService.formatDistance(distanceMeters);
@@ -830,6 +803,62 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       targetLat: task.targetLat,
       targetLng: task.targetLng,
     );
+    final isDisposisi = task.statusTugas == 'disposisi';
+    final isSelesai = task.statusTugas == 'selesai';
+    final isBastAcc = isSelesai || task.statusBast == 'DIVERIFIKASI';
+    final isBastRejected = task.statusBast == 'DITOLAK';
+    final isBastPending =
+        !isBastAcc && !isBastRejected && task.statusBast == 'MENUNGGU_VERIFIKASI';
+
+    final Color topAccentColor = isBastRejected
+        ? const Color(0xFFDC2626)
+        : isBastAcc
+        ? const Color(0xFF10B981)
+        : isBastPending
+        ? const Color(0xFF0EA5E9)
+        : isDisposisi
+        ? const Color(0xFF2563EB)
+        : const Color(0xFFF97316);
+
+    final Color progressBarColor = isBastRejected
+        ? const Color(0xFFDC2626)
+        : isBastAcc
+        ? const Color(0xFF059669)
+        : isBastPending
+        ? const Color(0xFF0EA5E9)
+        : isDisposisi
+        ? const Color(0xFF3B82F6)
+        : const Color(0xFFF59E0B);
+
+    final Color badgeBgColor = isBastRejected
+        ? const Color(0xFFFEF2F2)
+        : isBastAcc
+        ? const Color(0xFFECFDF5)
+        : isBastPending
+        ? const Color(0xFFF0F9FF)
+        : const Color(0xFFEFF6FF);
+    final Color badgeBorderColor = isBastRejected
+        ? const Color(0xFFFECACA)
+        : isBastAcc
+        ? const Color(0xFFA7F3D0)
+        : isBastPending
+        ? const Color(0xFFBAE6FD)
+        : const Color(0xFFDBEAFE);
+    final Color badgeIconTextColor = isBastRejected
+        ? const Color(0xFFDC2626)
+        : isBastAcc
+        ? const Color(0xFF059669)
+        : isBastPending
+        ? const Color(0xFF0284C7)
+        : const Color(0xFF1D4ED8);
+
+    final String actionLabel = isBastRejected
+        ? 'Revisi Progres Lapangan'
+        : (isBastAcc || isBastPending)
+        ? 'Lihat Detail Progres'
+        : isDisposisi
+        ? 'Mulai Kerjakan & Update Progres'
+        : 'Update Progres Lapangan';
 
     return Container(
       decoration: BoxDecoration(
@@ -847,12 +876,14 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Orange Accent Bar on Top
+          // Accent Bar on Top
           Container(
             height: 4,
-            decoration: const BoxDecoration(
-              color: Color(0xFFF97316),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+            decoration: BoxDecoration(
+              color: topAccentColor,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(18),
+              ),
             ),
           ),
 
@@ -861,36 +892,68 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Badge Tervalidasi Admin PUPR
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFDBEAFE)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        color: Color(0xFF2563EB),
-                        size: 14,
+                // Badge Status Verifikasi / BAST
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        task.statusVerifikasi,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1D4ED8),
+                      decoration: BoxDecoration(
+                        color: badgeBgColor,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: badgeBorderColor),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isBastRejected
+                                ? Icons.warning_amber_rounded
+                                : isBastPending
+                                ? Icons.hourglass_top_rounded
+                                : isDisposisi
+                                ? Icons.assignment_turned_in_rounded
+                                : Icons.check_circle_rounded,
+                            color: badgeIconTextColor,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            task.statusVerifikasi,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: badgeIconTextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (task.noBast != null && task.noBast!.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${task.noBast}${task.statusBast != null ? ' • ${task.statusBast}' : ''}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF475569),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
 
                 const SizedBox(height: 12),
@@ -1186,8 +1249,8 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                         child: LinearProgressIndicator(
                           value: task.progresPersen / 100.0,
                           backgroundColor: const Color(0xFFE2E8F0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFFF59E0B),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            progressBarColor,
                           ),
                           minHeight: 8,
                         ),
@@ -1219,34 +1282,142 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
 
                 const SizedBox(height: 16),
 
-                // === TOMBOL AKSI: UPDATE PROGRES LAPANGAN ===
+                if (isBastPending ||
+                    ((isBastAcc || isBastRejected) &&
+                        task.catatanBast != null &&
+                        task.catatanBast!.isNotEmpty)) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isBastRejected
+                          ? const Color(0xFFFEF2F2)
+                          : isBastAcc
+                          ? const Color(0xFFECFDF5)
+                          : const Color(0xFFF0F9FF),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isBastRejected
+                            ? const Color(0xFFFECACA)
+                            : isBastAcc
+                            ? const Color(0xFFA7F3D0)
+                            : const Color(0xFFBAE6FD),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          isBastRejected
+                              ? Icons.error_outline_rounded
+                              : isBastAcc
+                              ? Icons.verified_rounded
+                              : Icons.hourglass_top_rounded,
+                          size: 16,
+                          color: isBastRejected
+                              ? const Color(0xFFDC2626)
+                              : isBastAcc
+                              ? const Color(0xFF059669)
+                              : const Color(0xFF0284C7),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isBastRejected
+                                    ? 'Pesan Penolakan Kecamatan (Wajib Revisi):'
+                                    : isBastAcc
+                                    ? 'Pesan Verifikasi Kecamatan (ACC):'
+                                    : 'Status Verifikasi Kecamatan:',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isBastRejected
+                                      ? const Color(0xFF991B1B)
+                                      : isBastAcc
+                                      ? const Color(0xFF065F46)
+                                      : const Color(0xFF0C4A6E),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                (task.catatanBast != null &&
+                                        task.catatanBast!.isNotEmpty)
+                                    ? task.catatanBast!
+                                    : 'Progres 100% telah dikirim & sedang menunggu ACC Kecamatan.',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isBastRejected
+                                      ? const Color(0xFFB91C1C)
+                                      : isBastAcc
+                                      ? const Color(0xFF047857)
+                                      : const Color(0xFF0369A1),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                // === TOMBOL AKSI ===
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
+                    onPressed: () async {
+                      final wasDisposisi = isDisposisi;
+                      final updated = await Navigator.push<bool>(
                         context,
                         MaterialPageRoute(
                           builder: (context) => PuprFormProgresPage(task: task),
                         ),
                       );
+                      if (updated == true && mounted) {
+                        final latest = PuprService.tasksNotifier.value
+                            .where((t) => t.id == task.id)
+                            .firstOrNull;
+                        setState(() {
+                          if (latest != null && latest.statusTugas == 'selesai') {
+                            _selectedTabIndex = 2;
+                          } else if (wasDisposisi ||
+                              (latest != null &&
+                                  latest.statusTugas == 'dikerjakan')) {
+                            _selectedTabIndex = 0;
+                          }
+                        });
+                      }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0A1D37),
+                      backgroundColor: isBastRejected
+                          ? const Color(0xFFDC2626)
+                          : (isBastAcc || isBastPending)
+                          ? const Color(0xFF334155)
+                          : const Color(0xFF0A1D37),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: const Icon(
-                      Icons.playlist_add_check_rounded,
+                    icon: Icon(
+                      isBastRejected
+                          ? Icons.build_circle_outlined
+                          : (isBastAcc || isBastPending)
+                          ? Icons.visibility_outlined
+                          : Icons.playlist_add_check_rounded,
                       size: 20,
                     ),
-                    label: const Text(
-                      'Update Progres Lapangan',
-                      style: TextStyle(
+                    label: Text(
+                      actionLabel,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
