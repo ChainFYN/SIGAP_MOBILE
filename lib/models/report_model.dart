@@ -62,6 +62,7 @@ class ReportModel {
   final String kategori;
   final String tingkatBahaya;
   final String deskripsi;
+  final int progresPersen;
   final String? status;
   final String? fotoUrl;
   final List<ReportPhoto> photos;
@@ -83,6 +84,7 @@ class ReportModel {
     required this.deskripsi,
     this.status = 'Menunggu Validasi',
     this.fotoUrl,
+    this.progresPersen = 0,
     required this.photos,
     required this.createdAt,
     this.verifikator,
@@ -135,6 +137,19 @@ class ReportModel {
               .map(ReportProgressItem.fromJson)
               .toList();
 
+    int persen = 0;
+    final riwayatList = json['riwayat_proses'] as List?;
+    if (riwayatList != null && riwayatList.isNotEmpty) {
+      final latestCatatan = riwayatList.first['catatan']?.toString() ?? '';
+      final match = RegExp(r'Progres\s*(\\d+)%').firstMatch(latestCatatan);
+      if (match != null) {
+        persen = int.tryParse(match.group(1) ?? '0') ?? 0;
+      }
+    }
+    if (statusObj['nama']?.toString().toLowerCase() == 'selesai') {
+      persen = 100;
+    }
+
     // Tangani URL foto agar tidak nyangkut di localhost
     String? rawFoto = json['foto_url']?.toString();
     if (rawFoto != null && rawFoto.contains('localhost:8000')) {
@@ -158,10 +173,10 @@ class ReportModel {
       tingkatBahaya: json['tingkat_bahaya']?.toString() ?? 'Sedang',
       deskripsi: json['deskripsi']?.toString() ?? '-',
       status: statusObj['nama']?.toString() ?? 'Menunggu',
-      fotoUrl:
-          rawFoto, // <-- Ganti baris ini dari json['foto_url'] menjadi rawFoto
+      fotoUrl: rawFoto,
       photos: [],
       createdAt: tgl,
+      progresPersen: (json['progres_persen'] as num?)?.toInt() ?? persen,
       verifikator:
           verifikasiObj['oleh']?.toString() ??
           json['diverifikasi_oleh']?.toString(),

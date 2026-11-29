@@ -14,12 +14,12 @@ class MaterialRealisasi {
   });
 
   Map<String, dynamic> toJson() => {
-        'nama': nama,
-        'rencana_spk': rencanaSpk,
-        'realisasi': realisasi,
-        'satuan': satuan,
-        'icon_type': iconType,
-      };
+    'nama': nama,
+    'rencana_spk': rencanaSpk,
+    'realisasi': realisasi,
+    'satuan': satuan,
+    'icon_type': iconType,
+  };
 
   factory MaterialRealisasi.fromJson(Map<String, dynamic> json) =>
       MaterialRealisasi(
@@ -43,10 +43,10 @@ class SpkKantor {
   });
 
   Map<String, dynamic> toJson() => {
-        'pagu_anggaran': paguAnggaran,
-        'target_selesai': targetSelesai,
-        'sisa_hari_kerja': sisaHariKerja,
-      };
+    'pagu_anggaran': paguAnggaran,
+    'target_selesai': targetSelesai,
+    'sisa_hari_kerja': sisaHariKerja,
+  };
 }
 
 enum TahapStatus { selesai, aktif, terkunci }
@@ -156,6 +156,66 @@ class PuprTaskModel {
       fotoProgresPath: fotoProgresPath ?? this.fotoProgresPath,
       updateTerakhir: updateTerakhir ?? this.updateTerakhir,
       isDraft: isDraft ?? this.isDraft,
+    );
+  }
+
+  factory PuprTaskModel.fromJson(Map<String, dynamic> json) {
+    return PuprTaskModel(
+      id: json['id']?.toString() ?? '',
+      judul: json['judul']?.toString() ?? 'Tugas Penanganan Jalan',
+      jalan: json['jalan']?.toString() ?? '-',
+      kecamatan: json['kecamatan']?.toString() ?? '-',
+      kabupaten: json['kabupaten']?.toString() ?? 'Kab. Jember',
+      statusVerifikasi:
+          json['status_verifikasi']?.toString() ?? 'Tervalidasi PUPR',
+      statusBahaya: json['status_bahaya']?.toString() ?? 'SEDANG',
+      targetWaktu: json['target_waktu']?.toString() ?? '-',
+      titikKm: json['titik_km']?.toString() ?? '-',
+      targetLat: (json['target_lat'] as num?)?.toDouble() ?? -8.1773,
+      targetLng: (json['target_lng'] as num?)?.toDouble() ?? 113.6938,
+      progresPersen: (json['progres_persen'] as num?)?.toInt() ?? 0,
+      tahapAktif:
+          json['tahap_aktif']?.toString() ?? 'Survei & Rekayasa Lapangan',
+      tahapKe: (json['tahap_ke'] as num?)?.toInt() ?? 1,
+      totalTahap: (json['total_tahap'] as num?)?.toInt() ?? 4,
+      metodePenanganan:
+          json['metode_penanganan']?.toString() ??
+          'Deep Patching & Hotmix Overlay',
+      volumeKerusakan:
+          json['volume_kerusakan']?.toString() ?? 'Standar Penanganan',
+      catatanTeknis: json['catatan_teknis']?.toString() ?? '',
+      materials: [
+        MaterialRealisasi(
+          nama: 'Aspal Hotmix Laston AC-WC',
+          rencanaSpk: 'Rencana SPK: 3.2 Ton',
+          realisasi: 2.8,
+          satuan: 'Ton',
+          iconType: 'truck',
+        ),
+        MaterialRealisasi(
+          nama: 'Emulsi Tack Coat CRS-1',
+          rencanaSpk: 'Rencana SPK: 40 Liter',
+          realisasi: 35.0,
+          satuan: 'Liter',
+          iconType: 'barrel',
+        ),
+        MaterialRealisasi(
+          nama: 'Lapis Pondasi Agregat Kelas A',
+          rencanaSpk: 'Rencana SPK: 3.0 M³',
+          realisasi: 3.0,
+          satuan: 'M³',
+          iconType: 'aggregate',
+        ),
+      ],
+      spk: const SpkKantor(
+        paguAnggaran: 'Rp 8.450.000',
+        targetSelesai: 'Target Dinas',
+        sisaHariKerja: 'Aktif',
+      ),
+      fotoAwalUrl: json['foto_awal_url']?.toString() ?? '',
+      fotoProgresPath: json['foto_progres_url']?.toString(),
+      updateTerakhir: json['update_terakhir']?.toString() ?? 'Baru saja',
+      isDraft: false,
     );
   }
 }

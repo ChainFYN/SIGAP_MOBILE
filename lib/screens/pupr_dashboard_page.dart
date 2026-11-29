@@ -13,6 +13,9 @@ class PuprDashboardPage extends StatefulWidget {
 }
 
 class _PuprDashboardPageState extends State<PuprDashboardPage> {
+  final _puprService = PuprService();
+  bool _isLoading = false;
+
   int _selectedTabIndex = 0; // 0: Dikerjakan, 1: Disposisi, 2: Selesai
   String _selectedFilterPeriode = 'Semua';
   final List<String> _filterPeriodeOptions = [
@@ -21,6 +24,20 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     'Pekan Ini',
     'Bulan Ini',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTasks(); // <-- Panggil data dari Laravel saat pertama dibuka
+  }
+
+  Future<void> _loadTasks() async {
+    setState(() => _isLoading = true);
+    await _puprService.fetchTasks();
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
 
   void _openGoogleMaps(PuprTaskModel task) {
     final distanceMeters = PuprService.getDistanceToTask(task);
@@ -281,49 +298,63 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
 
             // Konten Scrollable
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 16.0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Baris Header & Filter di Pojok Kanan Atas Isi Halaman
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Ringkasan Informasi',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+              child: RefreshIndicator(
+                onRefresh: _loadTasks,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 16.0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Baris Header & Filter di Pojok Kanan Atas Isi Halaman
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const Text(
+                            'Ringkasan Informasi',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
                           ),
+                          _buildFilterDropdown(),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Statistik KPI (3 Kartu Ringkas)
+                      _buildKpiSection(),
+                      const SizedBox(height: 16),
+
+                      // Segmented Tabs: [ Dikerjakan ] [ Disposisi ] [ Selesai ]
+                      _buildSegmentedTabs(),
+                      const SizedBox(height: 16),
+
+                      // Task List Reaktif
+                      if (_isLoading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: Color(0xFF2563EB),
+                            ),
+                          ),
+                        )
+                      else
+                        ValueListenableBuilder<List<PuprTaskModel>>(
+                          valueListenable: PuprService.tasksNotifier,
+                          builder: (context, tasks, _) {
+                            return _buildTabContent(tasks);
+                          },
                         ),
-                        _buildFilterDropdown(),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Statistik KPI (3 Kartu Ringkas)
-                    _buildKpiSection(),
-                    const SizedBox(height: 16),
-
-                    // Segmented Tabs: [ Dikerjakan ] [ Disposisi ] [ Selesai ]
-                    _buildSegmentedTabs(),
-                    const SizedBox(height: 16),
-
-                    // Task List Reaktif
-                    ValueListenableBuilder<List<PuprTaskModel>>(
-                      valueListenable: PuprService.tasksNotifier,
-                      builder: (context, tasks, _) {
-                        return _buildTabContent(tasks);
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -813,13 +844,26 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
       );
     }
 
-    // Tab 0: Dikerjakan (Priority Task Card)
-    if (tasks.isEmpty) {
-      return const Center(child: Text('Tidak ada tugas aktif'));
+    // Tab 0: Dikerjakan
+    final activeTasks = tasks.where((t) => t.progresPersen < 100).toList();
+
+    if (activeTasks.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 32),
+          child: Text('Tidak ada tugas aktif yang perlu dikerjakan.'),
+        ),
+      );
     }
 
-    final task = tasks.first;
-    return _buildPriorityTaskCard(task);
+    return Column(
+      children: activeTasks.map((t) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: _buildPriorityTaskCard(t),
+        );
+      }).toList(),
+    );
   }
 
   // === KARTU TUGAS AKTIF (PRIORITY TASK CARD) ===

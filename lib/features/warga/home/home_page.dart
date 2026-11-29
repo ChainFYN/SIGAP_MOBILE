@@ -902,24 +902,26 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const Spacer(),
                       Text(
-                        '75%',
-                        style: TextStyle(
+                        '${report.progresPersen}%',
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Colors.grey[700],
+                          color: Color(0xFF64748B),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(999),
                     child: LinearProgressIndicator(
-                      value: 0.75,
-                      minHeight: 8,
+                      value: report.progresPersen / 100,
+                      minHeight: 7,
                       backgroundColor: const Color(0xFFE2E8F0),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color(0xFF3B82F6),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        report.progresPersen >= 100
+                            ? const Color(0xFF10B981) // Hijau jika 100%
+                            : const Color(0xFF2563EB), // Biru jika sedang proses
                       ),
                     ),
                   ),
