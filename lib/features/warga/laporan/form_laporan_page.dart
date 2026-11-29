@@ -360,7 +360,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         ),
       );
 
-      Navigator.pop(context, true);
+      Navigator.pop(context, 'riwayat');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -377,7 +377,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: _buildAppBar(),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 18.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 28.0),
         child: Form(
           key: _formKey,
           child: Column(
@@ -394,7 +394,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               _buildDokumentasiSection(),
               const SizedBox(height: 24),
               _buildSubmitButton(),
-              const SizedBox(height: 24),
             ],
           ),
         ),

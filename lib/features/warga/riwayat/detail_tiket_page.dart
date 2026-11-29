@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../models/report_model.dart';
 import '../../../services/report_service.dart';
 import '../laporan/widgets/road_damage_icon.dart';
@@ -107,6 +108,58 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
     );
   }
 
+  Future<void> _openMap() async {
+    final matches = RegExp(r'-?\d+(?:\.\d+)?').allMatches(_report.koordinat);
+    final coords = matches.map((m) => m.group(0)!).toList();
+
+    final Uri webMapUri;
+    final Uri geoUri;
+    if (coords.length >= 2) {
+      final lat = coords[0];
+      final lng = coords[1];
+      webMapUri = Uri.https('www.google.com', '/maps/search/', {
+        'api': '1',
+        'query': '$lat,$lng',
+      });
+      geoUri = Uri(
+        scheme: 'geo',
+        path: '$lat,$lng',
+        queryParameters: {'q': '$lat,$lng'},
+      );
+    } else {
+      final query =
+          '${_report.jalanPatokan}, ${_report.desa}, ${_report.kecamatan}, Jember';
+      webMapUri = Uri.https('www.google.com', '/maps/search/', {
+        'api': '1',
+        'query': query,
+      });
+      geoUri = Uri(scheme: 'geo', path: '0,0', queryParameters: {'q': query});
+    }
+
+    var launched = false;
+    for (final attempt in [
+      (geoUri, LaunchMode.externalApplication),
+      (webMapUri, LaunchMode.externalApplication),
+      (webMapUri, LaunchMode.platformDefault),
+    ]) {
+      try {
+        launched = await launchUrl(attempt.$1, mode: attempt.$2);
+        if (launched) break;
+      } catch (_) {
+        launched = false;
+      }
+    }
+
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat membuka aplikasi peta.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   void _openFotoPreview() {
     if (_report.fotoUrl == null || _report.fotoUrl!.isEmpty) return;
     showDialog<void>(
@@ -152,7 +205,7 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
         onRefresh: _refreshDetail,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -523,13 +576,12 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                         ),
                       ),
                       InkWell(
-                        onTap: () =>
-                            _copyText(_report.koordinat, 'Koordinat GPS'),
+                        onTap: _openMap,
                         borderRadius: BorderRadius.circular(6),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
+                            horizontal: 8,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFECFDF5),
@@ -544,9 +596,9 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                                 size: 12,
                                 color: Color(0xFF047857),
                               ),
-                              SizedBox(width: 3),
+                              SizedBox(width: 4),
                               Text(
-                                'Salin',
+                                'Buka Peta',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,

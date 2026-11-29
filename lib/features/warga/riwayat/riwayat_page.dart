@@ -21,7 +21,9 @@ class RiwayatPage extends StatefulWidget {
 
 class _RiwayatPageState extends State<RiwayatPage> {
   final _reportService = ReportService();
+  final _searchController = TextEditingController();
   late String _selectedFilter;
+  String _searchQuery = '';
   bool _isLoading = true;
 
   static const List<String> _filterOptions = [
@@ -37,6 +39,12 @@ class _RiwayatPageState extends State<RiwayatPage> {
     super.initState();
     _selectedFilter = _normalizeFilter(widget.initialFilter);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -89,6 +97,22 @@ class _RiwayatPageState extends State<RiwayatPage> {
     return true;
   }
 
+  bool _matchesSearch(ReportModel report, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final kode = report.kodeTiket
+        .replaceFirst(RegExp(r'^#+\s*'), '')
+        .toLowerCase();
+    return kode.contains(q) ||
+        report.jalanPatokan.toLowerCase().contains(q) ||
+        report.desa.toLowerCase().contains(q) ||
+        report.kecamatan.toLowerCase().contains(q) ||
+        report.kategori.toLowerCase().contains(q) ||
+        report.tingkatBahaya.toLowerCase().contains(q) ||
+        report.deskripsi.toLowerCase().contains(q) ||
+        (report.status ?? '').toLowerCase().contains(q);
+  }
+
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     await _reportService.fetchReports();
@@ -120,39 +144,42 @@ class _RiwayatPageState extends State<RiwayatPage> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Riwayat Laporan',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Laporan terdaftar atas nama Afan',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFFBFDBFE),
-                          ),
-                        ),
-                      ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Image.asset(
+                        'assets/images/logo_sigap_app.png',
+                        width: 32,
+                        height: 32,
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                    GestureDetector(
-                      onTap: widget.onProfileTap,
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          shape: BoxShape.circle,
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 52),
+                      child: Text(
+                        'Riwayat Laporan',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
-                        child: const Icon(Icons.person, color: Colors.white),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        onTap: widget.onProfileTap,
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.person, color: Colors.white),
+                        ),
                       ),
                     ),
                   ],
@@ -161,7 +188,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -171,7 +198,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                     Expanded(
                       child: Container(
                         height: 48,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
@@ -184,22 +211,51 @@ class _RiwayatPageState extends State<RiwayatPage> {
                             ),
                           ],
                         ),
-                        child: const Center(
-                          child: TextField(
-                            decoration: InputDecoration(
-                              icon: Icon(
-                                Icons.search_rounded,
-                                color: Color(0xFF94A3B8),
-                                size: 20,
-                              ),
-                              hintText: 'Cari laporan LP-...',
-                              hintStyle: TextStyle(
-                                fontSize: 13.5,
-                                color: Color(0xFF94A3B8),
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (value) =>
+                              setState(() => _searchQuery = value),
+                          textAlignVertical: TextAlignVertical.center,
+                          textInputAction: TextInputAction.search,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            color: Color(0xFF0F172A),
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: Color(0xFF94A3B8),
+                              size: 20,
                             ),
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 42,
+                              minHeight: 48,
+                            ),
+                            hintText: 'Cari laporan LP-...',
+                            hintStyle: const TextStyle(
+                              fontSize: 13.5,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.only(right: 12),
+                            suffixIconConstraints: const BoxConstraints(
+                              minWidth: 42,
+                              minHeight: 48,
+                            ),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() => _searchQuery = '');
+                                    },
+                                  )
+                                : null,
                           ),
                         ),
                       ),
@@ -286,7 +342,8 @@ class _RiwayatPageState extends State<RiwayatPage> {
                         final filteredReports = reports
                             .where(
                               (report) =>
-                                  _matchesFilter(report, _selectedFilter),
+                                  _matchesFilter(report, _selectedFilter) &&
+                                  _matchesSearch(report, _searchQuery),
                             )
                             .toList();
 
@@ -296,11 +353,19 @@ class _RiwayatPageState extends State<RiwayatPage> {
                             children: [
                               const SizedBox(height: 80),
                               Center(
-                                child: Text(
-                                  'Tidak ada laporan dengan filter $_selectedFilter.',
-                                  style: const TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 14,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                  ),
+                                  child: Text(
+                                    _searchQuery.trim().isNotEmpty
+                                        ? 'Tidak ada laporan yang cocok dengan "${_searchQuery.trim()}".'
+                                        : 'Tidak ada laporan dengan filter $_selectedFilter.',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -310,7 +375,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
 
                         return ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                           itemCount: filteredReports.length,
                           separatorBuilder: (context, index) =>
                               const SizedBox(height: 16),

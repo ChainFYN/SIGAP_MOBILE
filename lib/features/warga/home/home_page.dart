@@ -29,7 +29,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: _selectedIndex == 2 ? null : _buildAppBar(),
       body: _getBody(),
       bottomNavigationBar: _buildBottomNavigationBar(),
     );
@@ -38,56 +37,63 @@ class _HomePageState extends State<HomePage> {
   Widget _getBody() {
     switch (_selectedIndex) {
       case 0:
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final mobileWidth = constraints.maxWidth;
-            final maxContentWidth = mobileWidth > 520 ? 520.0 : mobileWidth;
-            final horizontalPadding = mobileWidth < 340
-                ? 10.0
-                : mobileWidth < 390
-                ? 12.0
-                : 16.0;
-            const statusColumns = 2;
+        return Column(
+          children: [
+            _buildHomeHeader(),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final mobileWidth = constraints.maxWidth;
+                  final maxContentWidth = mobileWidth > 520
+                      ? 520.0
+                      : mobileWidth;
+                  final horizontalPadding = mobileWidth < 340 ? 12.0 : 16.0;
+                  const statusColumns = 2;
 
-            return Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxContentWidth),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                    vertical: 14,
-                  ),
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildGreetingSection(),
-                        const SizedBox(height: 20),
-                        _buildStatusHeader(),
-                        const SizedBox(height: 14),
-                        _buildStatusGrid(statusColumns),
-                        const SizedBox(height: 18),
-                        _buildWorkflowTimeline(),
-                        ValueListenableBuilder<List<ReportModel>>(
-                          valueListenable: ReportService.reportsNotifier,
-                          builder: (context, reports, child) {
-                            if (reports.isEmpty) return const SizedBox.shrink();
-                            return Column(
-                              children: [
-                                const SizedBox(height: 18),
-                                _buildRecentReports(),
-                              ],
-                            );
-                          },
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxContentWidth),
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          16,
+                          horizontalPadding,
+                          28,
                         ),
-                      ],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildGreetingSection(),
+                            const SizedBox(height: 20),
+                            _buildStatusHeader(),
+                            const SizedBox(height: 14),
+                            _buildStatusGrid(statusColumns),
+                            const SizedBox(height: 18),
+                            _buildWorkflowTimeline(),
+                            ValueListenableBuilder<List<ReportModel>>(
+                              valueListenable: ReportService.reportsNotifier,
+                              builder: (context, reports, child) {
+                                if (reports.isEmpty) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Column(
+                                  children: [
+                                    const SizedBox(height: 18),
+                                    _buildRecentReports(),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+          ],
         );
       case 2:
         return RiwayatPage(
@@ -263,101 +269,69 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: const Color(0xFF101B93),
-      automaticallyImplyLeading: false,
-      elevation: 0,
-      toolbarHeight: 70,
-      titleSpacing: 0,
-      shape: const RoundedRectangleBorder(
+  Widget _buildHomeHeader() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF101B93), Color(0xFF1523BC)],
+        ),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),
       ),
-      flexibleSpace: const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0C146A), Color(0xFF101B93), Color(0xFF1523BC)],
-          ),
-        ),
-      ),
-      title: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 360;
-
-          return Padding(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/images/logo_sigap_app.png',
-                  width: compact ? 26 : 30,
-                  height: compact ? 26 : 30,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'SIGAP',
-                  style: TextStyle(
-                    fontSize: compact ? 17 : 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Warga',
-                  style: TextStyle(
-                    fontSize: compact ? 10 : 12,
-                    color: const Color(0xFFBFDBFE),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 12.0),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Warga Test\nPelapor Aktif',
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                children: [
+                  Image.asset(
+                    'assets/images/logo_sigap_app.png',
+                    width: 32,
+                    height: 32,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'SIGAP',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Warga',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFFBFDBFE),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
               GestureDetector(
                 onTap: _showAccountPopup,
                 child: Container(
-                  width: 30,
-                  height: 30,
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(15),
+                    color: Colors.white.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.person,
-                    size: 17,
-                    color: Colors.white,
-                  ),
+                  child: const Icon(Icons.person, color: Colors.white),
                 ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -983,7 +957,9 @@ class _HomePageState extends State<HomePage> {
                       valueColor: AlwaysStoppedAnimation<Color>(
                         report.progresPersen >= 100
                             ? const Color(0xFF10B981) // Hijau jika 100%
-                            : const Color(0xFF2563EB), // Biru jika sedang proses
+                            : const Color(
+                                0xFF2563EB,
+                              ), // Biru jika sedang proses
                       ),
                     ),
                   ),
