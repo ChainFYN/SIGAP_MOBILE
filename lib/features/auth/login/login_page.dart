@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../warga/home/home_page.dart';
 import '../../../screens/pupr_dashboard_page.dart';
 import '../register/register_page.dart';
+import '../forgot_password/forgot_password_page.dart';
 import '../widgets/auth_road_background.dart';
 import '../../../services/auth_service.dart';
 
@@ -251,7 +252,42 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 6),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () {
+                                  final currentInput = emailController.text.trim();
+                                  final initialEmail = currentInput.contains('@') ? currentInput : null;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ForgotPasswordPage(
+                                        initialEmail: initialEmail,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                    horizontal: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text(
+                                  'Lupa Password?',
+                                  style: TextStyle(
+                                    color: Color(0xFF2563EB),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
                             SizedBox(
                               width: double.infinity,
                               height: 52,

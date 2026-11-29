@@ -20,6 +20,12 @@ class AuthService {
       final response = await _dio.post(
         ApiConstants.login,
         data: {'login': login, 'password': password},
+        options: Options(
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+        ),
       );
 
       final data = response.data;
@@ -56,26 +62,150 @@ class AuthService {
 
       return {'success': false, 'message': data['message'] ?? 'Login gagal'};
     } on DioException catch (e) {
-      final responseData = e.response?.data;
-      String errorMessage = 'Gagal terhubung ke server';
-
-      if (responseData is Map && responseData['message'] != null) {
-        errorMessage = responseData['message'];
-      } else if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout) {
-        errorMessage = 'Batas waktu koneksi terlampaui (timeout)';
-      } else if (e.type == DioExceptionType.connectionError) {
-        errorMessage =
-            'Tidak dapat menghubungi server. Pastikan IP server sesuai dan server aktif.';
-      }
-
-      return {'success': false, 'message': errorMessage};
+      return _handleDioError(e);
     } catch (e) {
       return {
         'success': false,
         'message': 'Terjadi kesalahan tidak terduga: $e',
       };
     }
+  }
+
+  /// Mengirim kode OTP 6 digit ke email untuk proses lupa kata sandi
+  Future<Map<String, dynamic>> sendForgotPasswordOtp({
+    required String email,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.sendForgotPasswordOtp,
+        data: {'email': email},
+        options: Options(
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      final data = response.data;
+      final isSuccess = data is Map ? (data['success'] == true || response.statusCode == 200) : true;
+      final message = (data is Map && data['message'] != null)
+          ? data['message'].toString()
+          : 'Kode OTP telah berhasil dikirim ke email Anda.';
+
+      return {
+        'success': isSuccess,
+        'message': message,
+        'data': data is Map ? data['data'] : null,
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan tidak terduga: $e',
+      };
+    }
+  }
+
+  /// Memverifikasi OTP dan mereset kata sandi baru
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.resetForgotPassword,
+        data: {
+          'email': email,
+          'otp': otp,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
+        options: Options(
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      final data = response.data;
+      final isSuccess = data is Map ? (data['success'] == true || response.statusCode == 200) : true;
+      final message = (data is Map && data['message'] != null)
+          ? data['message'].toString()
+          : 'Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru Anda.';
+
+      return {
+        'success': isSuccess,
+        'message': message,
+        'data': data is Map ? data['data'] : null,
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan tidak terduga: $e',
+      };
+    }
+  }
+
+  /// Helper untuk menangani berbagai jenis error Dio (validasi 422, limit 429, 500, timeout)
+  Map<String, dynamic> _handleDioError(DioException e) {
+    String errorMessage = 'Gagal terhubung ke server';
+    Map<String, dynamic>? validationErrors;
+
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.sendTimeout) {
+      errorMessage = 'Batas waktu koneksi terlampaui (timeout). Periksa koneksi internet Anda.';
+      return {'success': false, 'message': errorMessage};
+    }
+
+    if (e.type == DioExceptionType.connectionError) {
+      errorMessage =
+          'Tidak dapat menghubungi server. Pastikan IP/URL server sesuai dan server aktif.';
+      return {'success': false, 'message': errorMessage};
+    }
+
+    final statusCode = e.response?.statusCode;
+    final responseData = e.response?.data;
+
+    if (statusCode == 429) {
+      errorMessage = (responseData is Map && responseData['message'] != null)
+          ? responseData['message'].toString()
+          : 'Terlalu banyak permintaan (Rate limit). Harap tunggu beberapa saat sebelum mencoba lagi.';
+      return {'success': false, 'message': errorMessage};
+    }
+
+    if (statusCode == 500) {
+      errorMessage =
+          'Terjadi kesalahan internal pada server (500). Silakan coba lagi nanti.';
+      return {'success': false, 'message': errorMessage};
+    }
+
+    if (responseData is Map) {
+      if (responseData['errors'] is Map) {
+        validationErrors = Map<String, dynamic>.from(responseData['errors'] as Map);
+        final firstError = validationErrors.values.firstOrNull;
+        if (firstError is List && firstError.isNotEmpty) {
+          errorMessage = firstError.first.toString();
+        } else if (firstError is String) {
+          errorMessage = firstError;
+        }
+      } else if (responseData['message'] != null) {
+        errorMessage = responseData['message'].toString();
+      }
+    }
+
+    return {
+      'success': false,
+      'message': errorMessage,
+      'errors': validationErrors,
+    };
   }
 
   /// Melakukan registrasi warga baru ke backend Laravel
