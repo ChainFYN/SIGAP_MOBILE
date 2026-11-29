@@ -1,3 +1,5 @@
+import '../services/notification_service.dart';
+import '../models/notification_model.dart';
 import 'package:flutter/material.dart';
 import '../models/pupr_task_model.dart';
 import '../services/auth_service.dart';
@@ -16,6 +18,7 @@ class PuprDashboardPage extends StatefulWidget {
 class _PuprDashboardPageState extends State<PuprDashboardPage> {
   final _puprService = PuprService();
   final _authService = AuthService();
+  final _notifService = NotificationService();
   bool _isLoading = false;
 
   String _namaTim = PuprService.namaTim;
@@ -66,7 +69,9 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     setState(() => _isLoading = true);
     final freshProfile = await _authService.refreshSessionProfile();
     _applyProfile(freshProfile);
+    await LocationNavService.determinePosition();
     await _puprService.fetchTasks();
+    await _notifService.fetchNotifications();
     if (mounted) {
       setState(() => _isLoading = false);
     }
@@ -328,6 +333,333 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
     );
   }
 
+  void _showPuprNotificationSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (context, scrollController) {
+            return SafeArea(
+              child: Column(
+                children: [
+                  // Handle Bar
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 10),
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+
+                  // Header Modal
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 16, 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF0A1D37,
+                                ).withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.notifications_active_rounded,
+                                color: Color(0xFF0A1D37),
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Text(
+                              'Notifikasi Tugas',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _notifService.markAllAsRead(),
+                          icon: const Icon(
+                            Icons.done_all_rounded,
+                            size: 16,
+                            color: Color(0xFF2563EB),
+                          ),
+                          label: const Text(
+                            'Tandai Dibaca',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF2563EB),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFFF1F5F9),
+                  ),
+
+                  // List Notifikasi
+                  Expanded(
+                    child: ValueListenableBuilder<List<AppNotification>>(
+                      valueListenable:
+                          NotificationService.notificationsNotifier,
+                      builder: (context, notifs, _) {
+                        if (notifs.isEmpty) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(32),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.notifications_off_outlined,
+                                    size: 48,
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'Belum Ada Notifikasi',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Disposisi penugasan dan update status BAST akan masuk ke sini.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF94A3B8),
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          itemCount: notifs.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final item = notifs[index];
+                            final isReject = item.tipe == 'bast_ditolak';
+                            final isAcc = item.tipe == 'bast_disetujui';
+
+                            final (
+                              Color accentColor,
+                              Color bgIcon,
+                              IconData iconData,
+                            ) = isReject
+                                ? (
+                                    const Color(0xFFDC2626),
+                                    const Color(0xFFFEF2F2),
+                                    Icons.error_outline_rounded,
+                                  )
+                                : isAcc
+                                ? (
+                                    const Color(0xFF10B981),
+                                    const Color(0xFFECFDF5),
+                                    Icons.check_circle_outline_rounded,
+                                  )
+                                : (
+                                    const Color(0xFF2563EB),
+                                    const Color(0xFFEFF6FF),
+                                    Icons.assignment_outlined,
+                                  );
+
+                            final selisih = DateTime.now().difference(
+                              item.createdAt,
+                            );
+                            final waktuText = selisih.inMinutes < 1
+                                ? 'Baru saja'
+                                : selisih.inHours < 1
+                                ? '${selisih.inMinutes} mnt lalu'
+                                : selisih.inDays < 1
+                                ? '${selisih.inHours} jam lalu'
+                                : '${item.createdAt.day}/${item.createdAt.month}/${item.createdAt.year}';
+
+                            return InkWell(
+                              onTap: () async {
+                                if (!item.isRead) {
+                                  await _notifService.markAsRead(item.id);
+                                }
+                                if (context.mounted) {
+                                  Navigator.pop(context);
+                                  setState(() {
+                                    if (isReject) {
+                                      _selectedTabIndex =
+                                          0; // Tab dikerjakan / revisi
+                                    } else if (isAcc) {
+                                      _selectedTabIndex = 2; // Tab selesai
+                                    } else {
+                                      _selectedTabIndex =
+                                          1; // Tab disposisi baru
+                                    }
+                                  });
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: item.isRead
+                                      ? Colors.white
+                                      : const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: item.isRead
+                                        ? const Color(0xFFE2E8F0)
+                                        : accentColor.withValues(alpha: 0.35),
+                                    width: item.isRead ? 1 : 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.02,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: bgIcon,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        iconData,
+                                        size: 20,
+                                        color: accentColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  item.judul,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: item.isRead
+                                                        ? FontWeight.w600
+                                                        : FontWeight.bold,
+                                                    color: const Color(
+                                                      0xFF0F172A,
+                                                    ),
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                waktuText,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: item.isRead
+                                                      ? FontWeight.normal
+                                                      : FontWeight.w600,
+                                                  color: item.isRead
+                                                      ? const Color(0xFF94A3B8)
+                                                      : accentColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            item.pesan,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF475569),
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (!item.isRead) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        margin: const EdgeInsets.only(top: 4),
+                                        decoration: BoxDecoration(
+                                          color: accentColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -546,37 +878,68 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Stack(
-                    children: [
-                      Container(
-                        width: actionSize,
-                        height: actionSize,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
+                  ValueListenableBuilder<int>(
+                    valueListenable: NotificationService.unreadCountNotifier,
+                    builder: (context, unreadCount, _) {
+                      return GestureDetector(
+                        onTap: () => _showPuprNotificationSheet(context),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: actionSize,
+                              height: actionSize,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.notifications_outlined,
+                                color: Colors.white,
+                                size: compact ? 18 : 20,
+                              ),
+                            ),
+                            if (unreadCount > 0)
+                              Positioned(
+                                top: -2,
+                                right: -2,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDC2626),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFF0F172A),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      unreadCount > 99 ? '99+' : '$unreadCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                        child: Icon(
-                          Icons.notifications_outlined,
-                          color: Colors.white,
-                          size: compact ? 18 : 20,
-                        ),
-                      ),
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFF59E0B),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                   const SizedBox(width: 10),
                   GestureDetector(

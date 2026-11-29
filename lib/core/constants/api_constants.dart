@@ -23,4 +23,11 @@ class ApiConstants {
 
   // Endpoint Laporan
   static const String laporan = '$baseUrl/laporan';
+
+  // Endpoint Notifikasi
+  static const String notifications = '$baseUrl/notifications';
+  static String markNotificationRead(String id) =>
+      '$baseUrl/notifications/$id/read';
+  static const String markAllNotificationsRead =
+      '$baseUrl/notifications/read-all';
 }

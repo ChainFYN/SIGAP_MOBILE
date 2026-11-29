@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../models/report_model.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/report_service.dart';
+import '../../../models/notification_model.dart';
+import '../../../services/notification_service.dart';
 import '../laporan/form_laporan_page.dart';
 import '../riwayat/detail_tiket_page.dart';
 import '../riwayat/riwayat_page.dart';
@@ -18,6 +20,7 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   String _riwayatFilter = 'Semua Status Laporan';
   final _reportService = ReportService();
+  final _notifService = NotificationService();
 
   String _userName = 'Pengguna';
   String _userEmail = 'warga@sigap.id';
@@ -28,6 +31,7 @@ class _HomePageState extends State<HomePage> {
     _loadUserProfile();
     // Ambil laporan terbaru dari Laravel saat Beranda dibuka
     _reportService.fetchReports();
+    _notifService.fetchNotifications();
   }
 
   void _applyProfile(Map<String, dynamic>? profile) {
@@ -106,6 +110,7 @@ class _HomePageState extends State<HomePage> {
                             _buildGreetingSection(),
                             const SizedBox(height: 20),
                             _buildStatusHeader(),
+<<<<<<< HEAD
                             SizedBox(
                               height: (mobileWidth * 0.02).clamp(6.0, 10.0),
                             ),
@@ -113,6 +118,14 @@ class _HomePageState extends State<HomePage> {
                               valueListenable: ReportService.reportsNotifier,
                               builder: (context, reports, _) =>
                                   _buildStatusGrid(),
+=======
+                            const SizedBox(height: 14),
+                            ValueListenableBuilder<List<ReportModel>>(
+                              valueListenable: ReportService.reportsNotifier,
+                              builder: (context, _, child) {
+                                return _buildStatusGrid(statusColumns);
+                              },
+>>>>>>> 893b51d (feat:notifikasi)
                             ),
                             const SizedBox(height: 18),
                             _buildWorkflowTimeline(),
@@ -362,6 +375,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
+<<<<<<< HEAD
               // Ikon Notifikasi + Profil (seperti PUPR)
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -415,6 +429,57 @@ class _HomePageState extends State<HomePage> {
                         Icons.account_circle_outlined,
                         color: Colors.white,
                         size: 24,
+=======
+              // SESUDAH:
+              Row(
+                children: [
+                  // Tombol Lonceng Notifikasi
+                  ValueListenableBuilder<int>(
+                    valueListenable: NotificationService.unreadCountNotifier,
+                    builder: (context, unreadCount, _) {
+                      return GestureDetector(
+                        onTap: () => _showNotificationSheet(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Badge(
+                            isLabelVisible: unreadCount > 0,
+                            label: Text(
+                              '$unreadCount',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            backgroundColor: const Color(0xFFEF4444),
+                            child: const Icon(
+                              Icons.notifications_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 10),
+                  // Tombol Profil User
+                  GestureDetector(
+                    onTap: _showAccountPopup,
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.person,
+                        color: Colors.white,
+                        size: 20,
+>>>>>>> 893b51d (feat:notifikasi)
                       ),
                     ),
                   ),
@@ -427,10 +492,260 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+<<<<<<< HEAD
   Future<void> _showAccountPopup() async {
     final cached = await AuthService.getUserProfile();
     _applyProfile(cached);
     if (!mounted) return;
+=======
+  void _showNotificationSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (context, scrollController) {
+            return SafeArea(
+              child: Column(
+                children: [
+                  // Handle Bar
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 12),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  // Header Modal
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.notifications_active,
+                              color: Color(0xFF2563EB),
+                              size: 22,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Notifikasi',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            _notifService.markAllAsRead();
+                          },
+                          child: const Text(
+                            'Tandai Semua Dibaca',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF2563EB),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  // Daftar Notifikasi
+                  Expanded(
+                    child: ValueListenableBuilder<List<AppNotification>>(
+                      valueListenable:
+                          NotificationService.notificationsNotifier,
+                      builder: (context, notifs, _) {
+                        if (notifs.isEmpty) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.notifications_off_outlined,
+                                    size: 48,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'Belum Ada Notifikasi',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Pemberitahuan status laporan Anda akan muncul di sini.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          itemCount: notifs.length,
+                          separatorBuilder: (_, child) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final item = notifs[index];
+                            final isDitolak = item.tipe == 'laporan_ditolak';
+                            final isSelesai = item.tipe == 'laporan_selesai';
+
+                            final iconColor = isDitolak
+                                ? const Color(0xFFDC2626)
+                                : isSelesai
+                                ? const Color(0xFF10B981)
+                                : const Color(0xFF2563EB);
+
+                            return InkWell(
+                              onTap: () async {
+                                if (!item.isRead) {
+                                  await _notifService.markAsRead(item.id);
+                                }
+                                if (item.idLaporan != null && context.mounted) {
+                                  Navigator.pop(context); // Tutup sheet
+                                  // Cari laporan dan buka detailnya
+                                  final report = await _reportService
+                                      .fetchReportDetail(
+                                        item.idLaporan.toString(),
+                                      );
+                                  if (report != null && context.mounted) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            DetailTiketPage(report: report),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: item.isRead
+                                      ? Colors.white
+                                      : const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: item.isRead
+                                        ? const Color(0xFFE2E8F0)
+                                        : const Color(0xFFBFDBFE),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 16,
+                                      backgroundColor: iconColor.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      child: Icon(
+                                        isDitolak
+                                            ? Icons.cancel_outlined
+                                            : isSelesai
+                                            ? Icons.check_circle_outline
+                                            : Icons.info_outline,
+                                        size: 18,
+                                        color: iconColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.judul,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: item.isRead
+                                                  ? FontWeight.w600
+                                                  : FontWeight.bold,
+                                              color: const Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            item.pesan,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF475569),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (!item.isRead)
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        margin: const EdgeInsets.only(
+                                          top: 4,
+                                          left: 4,
+                                        ),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF2563EB),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showAccountPopup() {
+>>>>>>> 893b51d (feat:notifikasi)
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -600,6 +915,7 @@ class _HomePageState extends State<HomePage> {
     final reports = ReportService.reports;
     final totalDiajukan = ReportService.totalSubmitted;
     final totalMenunggu = ReportService.totalWaiting;
+<<<<<<< HEAD
     final totalSelesai = reports.where((r) {
       final status = (r.status ?? '').toLowerCase();
       return status.contains('selesai') ||
@@ -612,6 +928,10 @@ class _HomePageState extends State<HomePage> {
           status.contains('menunggu') ||
           status.contains('verifikasi');
     }).length;
+=======
+    final totalDiproses = ReportService.totalProcessed;
+    final totalSelesai = ReportService.totalFinished;
+>>>>>>> 893b51d (feat:notifikasi)
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -620,6 +940,7 @@ class _HomePageState extends State<HomePage> {
             ? 6.0
             : (constraints.maxWidth * 0.02).clamp(6.0, 10.0);
 
+<<<<<<< HEAD
         return IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -673,6 +994,49 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
+=======
+        return GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: crossAxisCount,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: aspectRatio,
+          children: [
+            _buildStatusCard(
+              'Total Laporan',
+              '$totalDiajukan',
+              Icons.folder_rounded,
+              const Color(0xFFE2E8F0),
+              const Color(0xFF1E293B),
+              'Semua Status Laporan',
+            ),
+            _buildStatusCard(
+              'Diproses oleh PUPR',
+              '$totalDiproses',
+              Icons.hourglass_top_rounded,
+              const Color(0xFFDBEAFE),
+              const Color(0xFF1D4ED8),
+              'Diproses PUPR',
+            ),
+            _buildStatusCard(
+              'Selesai Ditangani',
+              '$totalSelesai',
+              Icons.check_circle_rounded,
+              const Color(0xFFD1FAE5),
+              const Color(0xFF059669),
+              'Selesai Diperbaiki',
+            ),
+            _buildStatusCard(
+              'Menunggu Verifikasi',
+              '$totalMenunggu',
+              Icons.verified_rounded,
+              const Color(0xFFFEF3C7),
+              const Color(0xFFD97706),
+              'Menunggu Validasi',
+            ),
+          ],
+>>>>>>> 893b51d (feat:notifikasi)
         );
       },
     );
@@ -1008,48 +1372,120 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ],
                   ),
+                  // const SizedBox(height: 8),
+                  // Row(
+                  //   children: [
+                  //     const Icon(
+                  //       Icons.timeline_rounded,
+                  //       size: 16,
+                  //       color: Color(0xFF64748B),
+                  //     ),
+                  //     const SizedBox(width: 6),
+                  //     const Text(
+                  //       'Progres Fisik Lapangan',
+                  //       style: TextStyle(
+                  //         fontSize: 11,
+                  //         color: Color(0xFF64748B),
+                  //       ),
+                  //     ),
+                  //     const Spacer(),
+                  //     Text(
+                  //       '${report.progresPersen}%',
+                  //       style: const TextStyle(
+                  //         fontSize: 11,
+                  //         fontWeight: FontWeight.bold,
+                  //         color: Color(0xFF64748B),
+                  //       ),
+                  //     ),
+                  //   ],
+                  // ),
+                  // const SizedBox(height: 8),
+                  // ClipRRect(
+                  //   borderRadius: BorderRadius.circular(999),
+                  //   child: LinearProgressIndicator(
+                  //     value: report.progresPersen / 100,
+                  //     minHeight: 7,
+                  //     backgroundColor: const Color(0xFFE2E8F0),
+                  //     valueColor: AlwaysStoppedAnimation<Color>(
+                  //       report.progresPersen >= 100
+                  //           ? const Color(0xFF10B981) // Hijau jika 100%
+                  //           : const Color(
+                  //               0xFF2563EB,
+                  //             ), // Biru jika sedang proses
+                  //     ),
+                  //   ),
+                  // ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.timeline_rounded,
-                        size: 16,
-                        color: Color(0xFF64748B),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'Progres Fisik Lapangan',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${report.progresPersen}%',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: report.progresPersen / 100,
-                      minHeight: 7,
-                      backgroundColor: const Color(0xFFE2E8F0),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        report.progresPersen >= 100
-                            ? const Color(0xFF10B981) // Hijau jika 100%
-                            : const Color(
-                                0xFF2563EB,
-                              ), // Biru jika sedang proses
-                      ),
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final isDitolak = (report.status ?? '')
+                          .toLowerCase()
+                          .contains('tolak');
+                      if (isDitolak) {
+                        return Row(
+                          children: [
+                            const Icon(
+                              Icons.cancel_outlined,
+                              size: 14,
+                              color: Color(0xFFDC2626),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Laporan Ditolak',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.timeline_rounded,
+                                size: 16,
+                                color: Color(0xFF64748B),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Progres Fisik Lapangan',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                '${report.progresPersen}%',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: report.progresPersen / 100,
+                              minHeight: 7,
+                              backgroundColor: const Color(0xFFE2E8F0),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                report.progresPersen >= 100
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFF2563EB),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

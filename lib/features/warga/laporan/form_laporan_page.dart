@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../models/report_model.dart';
 import '../../../services/report_service.dart';
 import 'widgets/road_damage_icon.dart';
+import '../../../services/location_nav_service.dart';
 
 class FormLaporanPage extends StatefulWidget {
   const FormLaporanPage({super.key});
@@ -33,7 +34,10 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
   bool _isLoadingJalan = false;
 
   // Koordinat GPS & Urgensi
-  String _koordinat = '-8.178923, 113.653284 • Akurasi ± 2.4 meter';
+  double _currentLat = -8.1789;
+  double _currentLng = 113.6532;
+  String _koordinat = 'Mencari lokasi GPS...';
+
   bool _isRefreshingGps = false;
   String _selectedUrgensi = 'Bahaya Tinggi';
 
@@ -64,6 +68,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
 
     // Ambil data awal (Kecamatan & Kategori) dari Laravel
     _loadInitialData();
+    _segarkanGps();
   }
 
   @override
@@ -211,25 +216,37 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     });
   }
 
-  void _segarkanGps() {
+  Future<void> _segarkanGps() async {
     setState(() => _isRefreshingGps = true);
 
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      final now = DateTime.now();
+    final pos = await LocationNavService.determinePosition();
+    if (!mounted) return;
+
+    setState(() => _isRefreshingGps = false);
+
+    if (pos != null) {
       setState(() {
-        _isRefreshingGps = false;
+        _currentLat = pos.latitude;
+        _currentLng = pos.longitude;
         _koordinat =
-            '-8.1789${100 + (now.millisecond % 800)}, 113.653${100 + (now.microsecond % 800)} • Akurasi ± 1.8 meter';
+            '${pos.latitude.toStringAsFixed(6)}, ${pos.longitude.toStringAsFixed(6)} • Akurasi ± ${pos.accuracy.toStringAsFixed(1)} m';
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Lokasi GPS berhasil diperbarui!'),
-          duration: Duration(seconds: 2),
           backgroundColor: Color(0xFF059669),
         ),
       );
-    });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal mengambil GPS. Pastikan GPS dan izin lokasi aktif.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   void _tambahFoto() {
@@ -417,8 +434,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       tingkatBahaya: _selectedUrgensi,
       deskripsi: deskripsiLengkap,
       imageFile: _selectedFile!,
-      latitude: -8.1789,
-      longitude: 113.6532,
+      latitude: _currentLat, // <-- Menggunakan GPS riil
+      longitude: _currentLng, // <-- Menggunakan GPS riil
     );
 
     if (!mounted) return;

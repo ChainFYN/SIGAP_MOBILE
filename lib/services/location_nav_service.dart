@@ -1,9 +1,48 @@
 import 'dart:math';
+import 'package:geolocator/geolocator.dart'; // <-- Import geolocator
 
 class LocationNavService {
-  // Koordinat simulasi GPS user / mandor saat ini
+  // Default fallback jika GPS mati/ditolak (Jember)
   static double currentLat = -8.1762;
   static double currentLng = 113.6930;
+
+  /// Mendapatkan posisi GPS perangkat saat ini secara riil
+  static Future<Position?> determinePosition() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    // 1. Cek apakah layanan GPS di HP aktif
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      return null; // GPS mati
+    }
+
+    // 2. Cek izin lokasi aplikasi
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        return null; // Izin ditolak
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      return null; // Izin ditolak permanen
+    }
+
+    // 3. Ambil posisi GPS aktual
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 10),
+      ),
+    );
+
+    currentLat = position.latitude;
+    currentLng = position.longitude;
+
+    return position;
+  }
 
   /// Menghitung jarak garis lurus antara dua titik koordinat bumi (Haversine Formula)
   /// Mengembalikan jarak dalam satuan meter
@@ -18,7 +57,8 @@ class LocationNavService {
     final dLat = _degreesToRadians(lat2 - lat1);
     final dLon = _degreesToRadians(lon2 - lon1);
 
-    final a = sin(dLat / 2) * sin(dLat / 2) +
+    final a =
+        sin(dLat / 2) * sin(dLat / 2) +
         cos(_degreesToRadians(lat1)) *
             cos(_degreesToRadians(lat2)) *
             sin(dLon / 2) *

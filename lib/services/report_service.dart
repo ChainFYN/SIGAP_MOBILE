@@ -16,7 +16,32 @@ class ReportService {
 
   static List<ReportModel> get reports => reportsNotifier.value;
   static int get totalSubmitted => reportsNotifier.value.length;
-  static int get totalWaiting => reportsNotifier.value.length;
+
+  static int get totalWaiting => reportsNotifier.value.where((r) {
+    final status = (r.status ?? '').toLowerCase();
+    // Hanya yang statusnya menunggu validasi / verifikasi (bukan ditolak)
+    return !status.contains('tolak') &&
+        (status.contains('validasi') ||
+            status.contains('menunggu') ||
+            status.contains('verifikasi'));
+  }).length;
+
+  static int get totalProcessed => reportsNotifier.value.where((r) {
+    final status = (r.status ?? '').toLowerCase();
+    return !status.contains('tolak') &&
+        !status.contains('selesai') &&
+        (status.contains('proses') ||
+            status.contains('tindak') ||
+            status.contains('diterima') ||
+            status.contains('pupr'));
+  }).length;
+
+  static int get totalFinished => reportsNotifier.value.where((r) {
+    final status = (r.status ?? '').toLowerCase();
+    return status.contains('selesai') ||
+        status.contains('bast') ||
+        status.contains('tuntas');
+  }).length;
 
   static void addReport(ReportModel report) {
     reportsNotifier.value = [report, ...reportsNotifier.value];

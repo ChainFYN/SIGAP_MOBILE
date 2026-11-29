@@ -660,19 +660,36 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
   }
 
   Widget _buildAlurPenangananCard() {
+    // final statusLower = (_report.status ?? '').toLowerCase();
+    // final isSelesai =
+    //     statusLower.contains('selesai') ||
+    //     statusLower.contains('bast') ||
+    //     statusLower.contains('tuntas');
+    // final isDiproses =
+    //     isSelesai ||
+    //     statusLower.contains('proses') ||
+    //     statusLower.contains('tindak') ||
+    //     statusLower.contains('diterima') ||
+    //     statusLower.contains('pupr') ||
+    //     _report.progresList.isNotEmpty;
+    // final isTervalidasi = isDiproses || _report.verifiedAt != null;
+
     final statusLower = (_report.status ?? '').toLowerCase();
+    final isDitolak = statusLower.contains('tolak');
     final isSelesai =
         statusLower.contains('selesai') ||
         statusLower.contains('bast') ||
         statusLower.contains('tuntas');
     final isDiproses =
-        isSelesai ||
-        statusLower.contains('proses') ||
-        statusLower.contains('tindak') ||
-        statusLower.contains('diterima') ||
-        statusLower.contains('pupr') ||
-        _report.progresList.isNotEmpty;
-    final isTervalidasi = isDiproses || _report.verifiedAt != null;
+        !isDitolak &&
+        (isSelesai ||
+            statusLower.contains('proses') ||
+            statusLower.contains('tindak') ||
+            statusLower.contains('diterima') ||
+            statusLower.contains('pupr') ||
+            _report.progresList.isNotEmpty);
+    final isTervalidasi =
+        isDiproses || (!isDitolak && _report.verifiedAt != null);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -713,14 +730,22 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
 
           // Tahap 2: Validasi Lapangan Kecamatan
           _buildTimelineStep(
-            icon: isTervalidasi
+            icon: isDitolak
+                ? Icons.close_rounded
+                : isTervalidasi
                 ? Icons.check_rounded
                 : Icons.hourglass_top_rounded,
-            iconBg: isTervalidasi
+            iconBg: isDitolak
+                ? const Color(0xFFDC2626)
+                : isTervalidasi
                 ? const Color(0xFF10B981)
                 : const Color(0xFFF59E0B),
-            title: 'Validasi Lapangan Kecamatan',
-            subtitle: isTervalidasi
+            title: isDitolak
+                ? 'Laporan Ditolak Kecamatan'
+                : 'Validasi Lapangan Kecamatan',
+            subtitle: isDitolak
+                ? 'Diverifikasi oleh: ${_report.verifikator ?? 'Admin Kecamatan'}'
+                : isTervalidasi
                 ? 'Diverifikasi oleh: ${_report.verifikator ?? 'Admin Kecamatan'}'
                 : 'Menunggu verifikasi lapangan oleh pihak Kecamatan.',
             timestamp: _report.verifiedAt != null
@@ -734,28 +759,40 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                     margin: const EdgeInsets.only(top: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: isDitolak
+                          ? const Color(0xFFFEF2F2)
+                          : const Color(0xFFF0FDF4),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(
+                        color: isDitolak
+                            ? const Color(0xFFFECACA)
+                            : const Color(0xFFBBF7D0),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'CATATAN VERIFIKASI:',
+                        Text(
+                          isDitolak
+                              ? 'CATATAN VERIFIKASI (ALASAN PENOLAKAN):'
+                              : 'CATATAN VERIFIKASI:',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF15803D),
+                            color: isDitolak
+                                ? const Color(0xFFB91C1C)
+                                : const Color(0xFF15803D),
                             letterSpacing: 0.3,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '"${_report.catatanVerifikasi}"',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF166534),
+                            color: isDitolak
+                                ? const Color(0xFF991B1B)
+                                : const Color(0xFF166534),
                             height: 1.4,
                           ),
                         ),
@@ -774,6 +811,8 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                 : const Color(0xFFCBD5E1),
             title: 'Pengerjaan Tim Teknis PUPR',
             subtitle: isDiproses
+                ? 'Laporan ditolak oleh Kecamatan sehingga tidak diteruskan ke Dinas PUPR.'
+                : isDiproses
                 ? null
                 : 'Tim teknis PUPR akan menindaklanjuti setelah validasi Kecamatan selesai.',
             extraContent: _report.progresList.isNotEmpty
@@ -859,7 +898,9 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
                 ? const Color(0xFF10B981)
                 : const Color(0xFFCBD5E1),
             title: 'Perbaikan Selesai 100%',
-            subtitle: isSelesai
+            subtitle: isDitolak
+                ? 'Tahap penanganan dihentikan karena laporan ditolak.'
+                : isSelesai
                 ? 'Ruas jalan telah selesai diperbaiki dan diverifikasi oleh pengawas UPT.'
                 : 'Menunggu penyelesaian dan verifikasi akhir pengawas UPT.',
             showConnector: false,
@@ -1076,6 +1117,14 @@ class _DetailTiketPageState extends State<DetailTiketPage> {
 
   _StatusBadgeStyle _statusBadgeStyle(String status) {
     final lower = status.toLowerCase();
+    if (lower.contains('tolak')) {
+      return const _StatusBadgeStyle(
+        bg: Color(0xFFFEF2F2),
+        border: Color(0xFFFECACA),
+        dot: Color(0xFFDC2626),
+        text: Color(0xFFB91C1C),
+      );
+    }
     if (lower.contains('selesai') ||
         lower.contains('bast') ||
         lower.contains('tuntas')) {

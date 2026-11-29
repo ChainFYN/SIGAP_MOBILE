@@ -99,7 +99,8 @@ class ReportModel {
     final kategoriObj = json['kategori'] as Map<String, dynamic>? ?? {};
     final statusObj = json['status'] as Map<String, dynamic>? ?? {};
     final koordinatObj = json['koordinat'] as Map<String, dynamic>? ?? {};
-    final verifikasiObj = json['verifikasi'] as Map<String, dynamic>? ?? {};
+    final verifikasiObj =
+        (json['validasi'] ?? json['verifikasi']) as Map<String, dynamic>? ?? {};
 
     final lat = koordinatObj['latitude'];
     final lng = koordinatObj['longitude'];
@@ -120,6 +121,7 @@ class ReportModel {
 
     DateTime? tglVerifikasi;
     final rawVerifiedAt =
+        verifikasiObj['waktu_validasi'] ??
         verifikasiObj['verified_at'] ??
         verifikasiObj['created_at'] ??
         json['verified_at'];
@@ -179,7 +181,9 @@ class ReportModel {
       progresPersen: (json['progres_persen'] as num?)?.toInt() ?? persen,
       verifikator:
           verifikasiObj['oleh']?.toString() ??
-          json['diverifikasi_oleh']?.toString(),
+          verifikasiObj['verifikator']?.toString() ??
+          json['diverifikasi_oleh']?.toString() ??
+          'Admin Kecamatan',
       catatanVerifikasi:
           verifikasiObj['catatan']?.toString() ??
           json['catatan_verifikasi']?.toString(),
