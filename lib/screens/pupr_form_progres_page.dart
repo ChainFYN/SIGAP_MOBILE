@@ -131,14 +131,14 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Konfirmasi Tahap 100% (BAST)',
+                  'Konfirmasi Tahap 100% ',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
           ),
           content: const Text(
-            'Memilih Tahap 4 (100%) menandakan bahwa seluruh pengerjaan fisik di lapangan telah tuntas sempurna dan siap diajukan untuk penerbitan BAST (Berita Acara Serah Terima) oleh PPK / Pengawas Dinas PUPR.\n\nApakah Anda yakin fisik pengerjaan telah selesai 100%?',
+            'Memilih Tahap 4 (100%) menandakan bahwa seluruh pengerjaan fisik di lapangan telah tuntas sempurna dan siap diajukan untuk penerbitan Laporan oleh Pengawas Dinas PUPR.\n\nApakah Anda yakin fisik pengerjaan telah selesai 100%?',
             style: TextStyle(
               fontSize: 13,
               height: 1.4,
