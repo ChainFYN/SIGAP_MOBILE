@@ -343,6 +343,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
       estimasiAnggaran: _anggaranController.text.trim(),
       targetSelesai: _targetSelesaiController.text.trim(),
       fotoProgresPath: _fotoProgresPath,
+      fotoProgresBytes: _fotoProgresBytes,
     );
 
     setState(() => _isLoading = false);
@@ -366,6 +367,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
         ),
       );
       Navigator.pop(context, true);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal mengirim progres ke server. Periksa koneksi & coba lagi.',
+          ),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
     }
   }
 

@@ -9,6 +9,10 @@ class ApiConstants {
   static const String login = '$baseUrl/login';
   static const String register = '$baseUrl/register';
 
+  // Endpoint PUPR Lapangan
+  static const String puprTasks = '$baseUrl/pupr/tasks';
+  static String puprProgress(String id) => '$baseUrl/pupr/tasks/$id/progress';
+
   // Endpoint Master Data
   static const String kecamatan = '$baseUrl/kecamatan';
   static const String desa = '$baseUrl/desa';

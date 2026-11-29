@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../models/report_model.dart';
 import '../../../services/report_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'detail_tiket_page.dart';
 
 class RiwayatPage extends StatefulWidget {
   final String initialFilter;
@@ -10,7 +11,7 @@ class RiwayatPage extends StatefulWidget {
 
   const RiwayatPage({
     super.key,
-    this.initialFilter = 'Semua',
+    this.initialFilter = 'Semua Status Laporan',
     this.onProfileTap,
   });
 
@@ -23,11 +24,69 @@ class _RiwayatPageState extends State<RiwayatPage> {
   late String _selectedFilter;
   bool _isLoading = true;
 
+  static const List<String> _filterOptions = [
+    'Semua Status Laporan',
+    'Menunggu Validasi',
+    'Diproses PUPR',
+    'Selesai Diperbaiki',
+    'Ditolak',
+  ];
+
   @override
   void initState() {
     super.initState();
-    _selectedFilter = widget.initialFilter;
+    _selectedFilter = _normalizeFilter(widget.initialFilter);
     _loadData();
+  }
+
+  @override
+  void didUpdateWidget(covariant RiwayatPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialFilter != widget.initialFilter) {
+      _selectedFilter = _normalizeFilter(widget.initialFilter);
+    }
+  }
+
+  String _normalizeFilter(String raw) {
+    final lower = raw.trim().toLowerCase();
+    if (lower.contains('validasi') || lower.contains('menunggu')) {
+      return 'Menunggu Validasi';
+    }
+    if (lower.contains('proses') || lower.contains('pupr')) {
+      return 'Diproses PUPR';
+    }
+    if (lower.contains('selesai')) {
+      return 'Selesai Diperbaiki';
+    }
+    if (lower.contains('tolak')) {
+      return 'Ditolak';
+    }
+    return 'Semua Status Laporan';
+  }
+
+  bool _matchesFilter(ReportModel report, String filter) {
+    if (filter == 'Semua Status Laporan') return true;
+    final status = (report.status ?? '').toLowerCase();
+    if (filter == 'Diproses PUPR') {
+      return status.contains('proses') ||
+          status.contains('tindak') ||
+          status.contains('diterima') ||
+          status.contains('pupr');
+    }
+    if (filter == 'Selesai Diperbaiki') {
+      return status.contains('selesai') ||
+          status.contains('bast') ||
+          status.contains('tuntas');
+    }
+    if (filter == 'Menunggu Validasi') {
+      return status.contains('validasi') ||
+          status.contains('menunggu') ||
+          status.contains('verifikasi');
+    }
+    if (filter == 'Ditolak') {
+      return status.contains('tolak');
+    }
+    return true;
   }
 
   Future<void> _loadData() async {
@@ -106,44 +165,111 @@ class _RiwayatPageState extends State<RiwayatPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Search bar
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                // Search bar + Filter Dropdown menyatu dalam satu baris
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: TextField(
+                            decoration: InputDecoration(
+                              icon: Icon(
+                                Icons.search_rounded,
+                                color: Color(0xFF94A3B8),
+                                size: 20,
+                              ),
+                              hintText: 'Cari laporan LP-...',
+                              hintStyle: TextStyle(
+                                fontSize: 13.5,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ValueListenableBuilder<List<ReportModel>>(
+                      valueListenable: ReportService.reportsNotifier,
+                      builder: (context, reports, _) {
+                        return _buildStatusDropdown(reports);
+                      },
+                    ),
+                  ],
+                ),
+                if (_selectedFilter != 'Semua Status Laporan') ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _filterDotColor(
+                            _selectedFilter,
+                          ).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _filterDotColor(
+                              _selectedFilter,
+                            ).withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: _filterDotColor(_selectedFilter),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _selectedFilter,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: _filterDotColor(_selectedFilter),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            GestureDetector(
+                              onTap: () => setState(
+                                () => _selectedFilter = 'Semua Status Laporan',
+                              ),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 15,
+                                color: _filterDotColor(_selectedFilter),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                  child: const TextField(
-                    decoration: InputDecoration(
-                      icon: Icon(Icons.search, color: Colors.grey),
-                      hintText: 'Cari tiket LP-...',
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // Filters
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterChip('Semua'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Diproses'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Selesai'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Validasi'),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ),
           ),
@@ -157,26 +283,12 @@ class _RiwayatPageState extends State<RiwayatPage> {
                     child: ValueListenableBuilder<List<ReportModel>>(
                       valueListenable: ReportService.reportsNotifier,
                       builder: (context, reports, child) {
-                        final filteredReports = reports.where((report) {
-                          if (_selectedFilter == 'Semua') return true;
-                          final status = (report.status ?? '').toLowerCase();
-                          if (_selectedFilter == 'Diproses') {
-                            return status.contains('proses') ||
-                                status.contains('tindak') ||
-                                status.contains('diterima');
-                          }
-                          if (_selectedFilter == 'Selesai') {
-                            return status.contains('selesai') ||
-                                status.contains('bast') ||
-                                status.contains('tuntas');
-                          }
-                          if (_selectedFilter == 'Validasi') {
-                            return status.contains('validasi') ||
-                                status.contains('menunggu') ||
-                                status.contains('verifikasi');
-                          }
-                          return true;
-                        }).toList();
+                        final filteredReports = reports
+                            .where(
+                              (report) =>
+                                  _matchesFilter(report, _selectedFilter),
+                            )
+                            .toList();
 
                         if (filteredReports.isEmpty) {
                           return ListView(
@@ -216,28 +328,121 @@ class _RiwayatPageState extends State<RiwayatPage> {
     );
   }
 
-  Widget _buildFilterChip(String label) {
-    bool isSelected = _selectedFilter == label.split(' ')[0];
-    return GestureDetector(
-      onTap: () {
+  Color _filterDotColor(String option) {
+    switch (option) {
+      case 'Menunggu Validasi':
+        return const Color(0xFFD97706);
+      case 'Diproses PUPR':
+        return const Color(0xFF1D4ED8);
+      case 'Selesai Diperbaiki':
+        return const Color(0xFF059669);
+      case 'Ditolak':
+        return const Color(0xFFE11D48);
+      default:
+        return const Color(0xFF0F172A);
+    }
+  }
+
+  Widget _buildStatusDropdown(List<ReportModel> reports) {
+    final isFiltered = _selectedFilter != 'Semua Status Laporan';
+
+    return PopupMenuButton<String>(
+      initialValue: _selectedFilter,
+      offset: const Offset(0, 54),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      color: Colors.white,
+      elevation: 6,
+      onSelected: (value) {
         setState(() {
-          _selectedFilter = label.split(' ')[0];
+          _selectedFilter = value;
         });
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.blue[50],
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.blue[800],
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
+      itemBuilder: (context) {
+        return _filterOptions.map((option) {
+          final count = reports.where((r) => _matchesFilter(r, option)).length;
+          final dotColor = _filterDotColor(option);
+          final isSelected = _selectedFilter == option;
+
+          return PopupMenuItem<String>(
+            value: option,
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '$option ($count)',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color: isSelected
+                          ? const Color(0xFF1523BC)
+                          : const Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                if (isSelected)
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: Color(0xFF1523BC),
+                  ),
+              ],
+            ),
+          );
+        }).toList();
+      },
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1523BC), Color(0xFF101B93)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x2E1523BC),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.tune_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
           ),
-        ),
+          if (isFiltered)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(
+                  color: _filterDotColor(_selectedFilter),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -610,7 +815,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${report.kodeTiket} • ${dateFormat.format(report.createdAt)}',
+                '${report.kodeTiket.replaceFirst(RegExp(r'^#+\s*'), '')} • ${dateFormat.format(report.createdAt)}',
                 style: TextStyle(color: Colors.grey[600], fontSize: 12),
               ),
               Container(
@@ -741,7 +946,14 @@ class _RiwayatPageState extends State<RiwayatPage> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DetailTiketPage(report: report),
+                  ),
+                );
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue[50],
                 elevation: 0,
@@ -751,7 +963,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                 ),
               ),
               child: Text(
-                'Lihat Tiket Pengaduan →',
+                'Lihat Laporan Pengaduan →',
                 style: TextStyle(
                   color: Colors.blue[800],
                   fontWeight: FontWeight.bold,

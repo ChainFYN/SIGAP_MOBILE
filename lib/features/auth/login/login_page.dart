@@ -252,26 +252,6 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Checkbox(
-                                  value: rememberMe,
-                                  onChanged: (v) =>
-                                      setState(() => rememberMe = v ?? false),
-                                  activeColor: const Color(0xFF0F5DCB),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
-                                const Expanded(
-                                  child: Text(
-                                    'Ingat saya',
-                                    style: TextStyle(color: Color(0xFF334155)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
                             SizedBox(
                               width: double.infinity,
                               height: 52,

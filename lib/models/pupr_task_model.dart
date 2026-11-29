@@ -14,12 +14,12 @@ class MaterialRealisasi {
   });
 
   Map<String, dynamic> toJson() => {
-        'nama': nama,
-        'rencana_spk': rencanaSpk,
-        'realisasi': realisasi,
-        'satuan': satuan,
-        'icon_type': iconType,
-      };
+    'nama': nama,
+    'rencana_spk': rencanaSpk,
+    'realisasi': realisasi,
+    'satuan': satuan,
+    'icon_type': iconType,
+  };
 
   factory MaterialRealisasi.fromJson(Map<String, dynamic> json) =>
       MaterialRealisasi(
@@ -43,10 +43,10 @@ class SpkKantor {
   });
 
   Map<String, dynamic> toJson() => {
-        'pagu_anggaran': paguAnggaran,
-        'target_selesai': targetSelesai,
-        'sisa_hari_kerja': sisaHariKerja,
-      };
+    'pagu_anggaran': paguAnggaran,
+    'target_selesai': targetSelesai,
+    'sisa_hari_kerja': sisaHariKerja,
+  };
 }
 
 enum TahapStatus { selesai, aktif, terkunci }
@@ -181,6 +181,129 @@ class PuprTaskModel {
       tglVerifikasiBast: clearBastFeedback
           ? tglVerifikasiBast
           : (tglVerifikasiBast ?? this.tglVerifikasiBast),
+    );
+  }
+
+  factory PuprTaskModel.fromJson(Map<String, dynamic> json) {
+    final progres = (json['progres_persen'] as num?)?.toInt() ?? 0;
+    final rawStatusBast = json['status_bast']?.toString();
+    final rawStatusTugas = json['status_tugas']?.toString();
+
+    final String resolvedStatusTugas;
+    if (rawStatusTugas != null && rawStatusTugas.isNotEmpty) {
+      resolvedStatusTugas = rawStatusTugas;
+    } else if (rawStatusBast == 'DIVERIFIKASI') {
+      resolvedStatusTugas = 'selesai';
+    } else if (progres == 0 && rawStatusBast != 'DITOLAK') {
+      resolvedStatusTugas = 'disposisi';
+    } else {
+      resolvedStatusTugas = 'dikerjakan';
+    }
+
+    final isDisposisi = resolvedStatusTugas == 'disposisi';
+
+    final rawMaterials = json['materials'];
+    final List<MaterialRealisasi> parsedMaterials = (rawMaterials is List &&
+            rawMaterials.isNotEmpty)
+        ? rawMaterials
+            .whereType<Map>()
+            .map(
+              (m) => MaterialRealisasi.fromJson(
+                Map<String, dynamic>.from(m),
+              ),
+            )
+            .toList()
+        : [
+            MaterialRealisasi(
+              nama: 'Aspal Hotmix Laston AC-WC',
+              rencanaSpk: 'Rencana SPK: 3.2 Ton',
+              realisasi: isDisposisi
+                  ? 0.0
+                  : ((json['material_asphalt'] as num?)?.toDouble() ?? 0.0),
+              satuan: 'Ton',
+              iconType: 'truck',
+            ),
+            MaterialRealisasi(
+              nama: 'Emulsi Tack Coat CRS-1',
+              rencanaSpk: 'Rencana SPK: 40 Liter',
+              realisasi: isDisposisi
+                  ? 0.0
+                  : ((json['material_emulsi'] as num?)?.toDouble() ?? 0.0),
+              satuan: 'Liter',
+              iconType: 'barrel',
+            ),
+            MaterialRealisasi(
+              nama: 'Lapis Pondasi Agregat Kelas A',
+              rencanaSpk: 'Rencana SPK: 3.0 M³',
+              realisasi: isDisposisi
+                  ? 0.0
+                  : ((json['material_agregat'] as num?)?.toDouble() ?? 0.0),
+              satuan: 'M³',
+              iconType: 'aggregate',
+            ),
+          ];
+
+    final spkMap = json['spk'] is Map
+        ? Map<String, dynamic>.from(json['spk'] as Map)
+        : <String, dynamic>{};
+
+    return PuprTaskModel(
+      id: json['id']?.toString() ?? '',
+      judul: json['judul']?.toString() ?? 'Tugas Penanganan Jalan',
+      jalan: json['jalan']?.toString() ?? '-',
+      kecamatan: json['kecamatan']?.toString() ?? '-',
+      kabupaten: json['kabupaten']?.toString() ?? 'Kab. Jember',
+      statusVerifikasi:
+          json['status_verifikasi']?.toString() ??
+          (rawStatusBast == 'DITOLAK'
+              ? 'Ditolak Kecamatan (Perlu Revisi)'
+              : rawStatusBast == 'DIVERIFIKASI'
+              ? 'ACC Kecamatan (Selesai)'
+              : rawStatusBast == 'MENUNGGU_VERIFIKASI'
+              ? '100% • Menunggu ACC Kecamatan'
+              : isDisposisi
+              ? 'Disposisi Baru Admin PUPR'
+              : 'Tervalidasi Admin PUPR'),
+      statusBahaya: json['status_bahaya']?.toString() ?? 'SEDANG',
+      targetWaktu: json['target_waktu']?.toString() ?? '-',
+      titikKm: json['titik_km']?.toString() ?? '-',
+      targetLat: (json['target_lat'] as num?)?.toDouble() ?? -8.1773,
+      targetLng: (json['target_lng'] as num?)?.toDouble() ?? 113.6938,
+      progresPersen: progres,
+      tahapAktif:
+          json['tahap_aktif']?.toString() ??
+          (isDisposisi ? '' : 'Survei & Rekayasa Lapangan'),
+      tahapKe: (json['tahap_ke'] as num?)?.toInt() ?? (isDisposisi ? 0 : 1),
+      totalTahap: (json['total_tahap'] as num?)?.toInt() ?? 4,
+      metodePenanganan:
+          json['metode_penanganan']?.toString() ??
+          (isDisposisi ? '' : 'Deep Patching & Hotmix Overlay'),
+      volumeKerusakan:
+          json['volume_kerusakan']?.toString() ?? (isDisposisi ? '' : ''),
+      catatanTeknis: json['catatan_teknis']?.toString() ?? '',
+      materials: parsedMaterials,
+      spk: SpkKantor(
+        paguAnggaran:
+            spkMap['pagu_anggaran']?.toString() ??
+            json['estimasi_anggaran']?.toString() ??
+            (isDisposisi ? '' : 'Rp 0'),
+        targetSelesai:
+            spkMap['target_selesai']?.toString() ??
+            json['target_selesai']?.toString() ??
+            '',
+        sisaHariKerja:
+            spkMap['sisa_hari_kerja']?.toString() ??
+            (isDisposisi ? 'Menunggu Input Mandor' : 'Aktif'),
+      ),
+      fotoAwalUrl: json['foto_awal_url']?.toString() ?? '',
+      fotoProgresPath: json['foto_progres_url']?.toString(),
+      updateTerakhir: json['update_terakhir']?.toString() ?? 'Baru saja',
+      isDraft: false,
+      statusTugas: resolvedStatusTugas,
+      noBast: json['no_bast']?.toString(),
+      statusBast: rawStatusBast,
+      catatanBast: json['catatan_bast']?.toString(),
+      tglVerifikasiBast: json['tgl_verifikasi_bast']?.toString(),
     );
   }
 }
