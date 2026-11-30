@@ -141,20 +141,34 @@ class _RegisterPageState extends State<RegisterPage> {
       backgroundColor: const Color(0xFFFCFEFF),
       body: AuthRoadBackground(
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 30, 20, 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 24),
-                    _buildFormCard(),
-                  ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
                 ),
               ),
-            ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: Column(
+                        children: [
+                          _buildHeader(),
+                          const SizedBox(height: 24),
+                          _buildFormCard(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -164,13 +178,6 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildHeader() {
     return Column(
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
-          ),
-        ),
         Image.asset(
           'assets/images/logo_sigap_app.png',
           width: 84,
@@ -302,13 +309,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        'Kelurahan / Desa *',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      _buildLabel('Kelurahan / Desa'),
                       if (_isLoadingDesa) ...[
                         const SizedBox(width: 6),
                         const SizedBox(
@@ -319,33 +320,30 @@ class _RegisterPageState extends State<RegisterPage> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 7),
                   DropdownButtonFormField<int>(
                     initialValue: _selectedIdDesa,
                     isExpanded: true,
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
+                    decoration: _inputDecoration(
+                      _selectedIdKecamatan == null
+                          ? 'Pilih Kec dulu'
+                          : 'Pilih Desa',
                     ),
                     hint: Text(
                       _selectedIdKecamatan == null
                           ? 'Pilih Kec dulu'
                           : 'Pilih Desa',
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF94A3B8),
+                      ),
                     ),
                     items: _desaList.map((d) {
                       return DropdownMenuItem<int>(
                         value: d['id_desa'] as int,
                         child: Text(
                           d['nama_desa'].toString(),
-                          style: const TextStyle(fontSize: 12),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       );
                     }).toList(),
@@ -411,8 +409,10 @@ class _RegisterPageState extends State<RegisterPage> {
       child: ElevatedButton(
         onPressed: _isLoading ? null : _submit,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF111827),
+          backgroundColor: const Color(0xFF0F5DCB),
           foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0xFF93C5FD),
+          disabledForegroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -430,11 +430,7 @@ class _RegisterPageState extends State<RegisterPage> {
             : const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.person_add_alt_1,
-                    color: Color(0xFF22C55E),
-                    size: 20,
-                  ),
+                  Icon(Icons.person_add_alt_1, color: Colors.white, size: 20),
                   SizedBox(width: 8),
                   Text(
                     'Daftarkan Akun Pelapor Warga',
@@ -612,6 +608,10 @@ class _RegisterPageState extends State<RegisterPage> {
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      disabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),

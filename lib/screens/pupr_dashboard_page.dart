@@ -477,7 +477,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
                             vertical: 12,
                           ),
                           itemCount: notifs.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final item = notifs[index];
