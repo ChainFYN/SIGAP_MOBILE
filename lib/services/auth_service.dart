@@ -182,8 +182,9 @@ class AuthService {
     }
 
     if (statusCode == 500) {
-      errorMessage =
-          'Terjadi kesalahan internal pada server (500). Silakan coba lagi nanti.';
+      errorMessage = (responseData is Map && responseData['message'] != null)
+          ? responseData['message'].toString()
+          : 'Terjadi kesalahan internal pada server (500). Silakan coba lagi nanti.';
       return {'success': false, 'message': errorMessage};
     }
 
