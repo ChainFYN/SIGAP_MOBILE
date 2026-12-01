@@ -7,6 +7,7 @@ import '../services/pupr_service.dart';
 import '../services/location_nav_service.dart';
 import 'pupr_form_progres_page.dart';
 import '../features/auth/login/login_page.dart';
+import '../widgets/custom_dropdown.dart';
 
 class PuprDashboardPage extends StatefulWidget {
   const PuprDashboardPage({super.key});
@@ -1058,44 +1059,70 @@ class _PuprDashboardPageState extends State<PuprDashboardPage> {
 
   // === FILTER PERIODE (DROPDOWN) ===
   Widget _buildFilterDropdown() {
-    return Container(
-      height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
+    final isFiltered = _selectedFilterPeriode != 'Semua';
+    return DropdownStyleHelpers.shadowContainer(
+      borderRadius: 12,
+      isSelected: isFiltered,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        height: 36,
+        padding: const EdgeInsets.only(left: 12, right: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isFiltered
+                ? const Color(0x662563EB)
+                : const Color(0xFFE2E8F0),
           ),
-        ],
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: _selectedFilterPeriode,
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 18,
-            color: Color(0xFF64748B),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: _selectedFilterPeriode,
+            borderRadius: BorderRadius.circular(14),
+            dropdownColor: Colors.white,
+            elevation: 6,
+            icon: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: DropdownStyleHelpers.chevronIcon(
+                isSelected: isFiltered,
+                iconSize: 16,
+                padding: 2,
+              ),
+            ),
+            selectedItemBuilder: (context) {
+              return _filterPeriodeOptions.map((String value) {
+                return Center(
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                );
+              }).toList();
+            },
+            items: _filterPeriodeOptions.map((String value) {
+              return DropdownMenuItem<String>(
+                value: value,
+                child: DropdownStyleHelpers.menuItemContent(
+                  text: value,
+                  isSelected: value == _selectedFilterPeriode,
+                  fontSize: 12.5,
+                ),
+              );
+            }).toList(),
+            onChanged: (String? newValue) {
+              if (newValue != null) {
+                setState(() {
+                  _selectedFilterPeriode = newValue;
+                });
+              }
+            },
           ),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
-          ),
-          items: _filterPeriodeOptions.map((String value) {
-            return DropdownMenuItem<String>(value: value, child: Text(value));
-          }).toList(),
-          onChanged: (String? newValue) {
-            if (newValue != null) {
-              setState(() {
-                _selectedFilterPeriode = newValue;
-              });
-            }
-          },
         ),
       ),
     );

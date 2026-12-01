@@ -4,6 +4,7 @@ import '../../warga/home/home_page.dart';
 import '../widgets/auth_road_background.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/report_service.dart';
+import '../../../widgets/custom_dropdown.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -321,32 +322,19 @@ class _RegisterPageState extends State<RegisterPage> {
                     ],
                   ),
                   const SizedBox(height: 7),
-                  DropdownButtonFormField<int>(
-                    initialValue: _selectedIdDesa,
-                    isExpanded: true,
-                    decoration: _inputDecoration(
-                      _selectedIdKecamatan == null
-                          ? 'Pilih Kec dulu'
-                          : 'Pilih Desa',
-                    ),
-                    hint: Text(
-                      _selectedIdKecamatan == null
-                          ? 'Pilih Kec dulu'
-                          : 'Pilih Desa',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF94A3B8),
-                      ),
-                    ),
-                    items: _desaList.map((d) {
-                      return DropdownMenuItem<int>(
-                        value: d['id_desa'] as int,
-                        child: Text(
-                          d['nama_desa'].toString(),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }).toList(),
+                  StyledDropdownFormField<int>(
+                    value: _selectedIdDesa,
+                    hintText: _selectedIdKecamatan == null
+                        ? 'Pilih Kec dulu'
+                        : 'Pilih Desa',
+                    options: _desaList
+                        .map(
+                          (d) => StyledDropdownOption<int>(
+                            value: d['id_desa'] as int,
+                            label: d['nama_desa'].toString(),
+                          ),
+                        )
+                        .toList(),
                     onChanged: _selectedIdKecamatan == null
                         ? null
                         : (v) => setState(() => _selectedIdDesa = v),
@@ -499,6 +487,22 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
+  Widget _fieldShadowContainer({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x142563EB),
+            blurRadius: 12,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
   Widget _buildTextFieldItem({
     required String label,
     required TextEditingController controller,
@@ -513,17 +517,24 @@ class _RegisterPageState extends State<RegisterPage> {
       children: [
         _buildLabel(label),
         const SizedBox(height: 7),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboard,
-          inputFormatters: inputFormatters,
-          validator: validator,
-          decoration: _inputDecoration(hint).copyWith(
-            prefixText: prefixText,
-            prefixStyle: const TextStyle(
-              color: Color(0xFF334155),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+        _fieldShadowContainer(
+          child: TextFormField(
+            controller: controller,
+            keyboardType: keyboard,
+            inputFormatters: inputFormatters,
+            validator: validator,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF0F172A),
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: _inputDecoration(hint).copyWith(
+              prefixText: prefixText,
+              prefixStyle: const TextStyle(
+                color: Color(0xFF334155),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),
@@ -544,16 +555,33 @@ class _RegisterPageState extends State<RegisterPage> {
       children: [
         _buildLabel(label),
         const SizedBox(height: 7),
-        TextFormField(
-          controller: controller,
-          obscureText: obscure,
-          validator: validator,
-          decoration: _inputDecoration(hint).copyWith(
-            suffixIcon: IconButton(
-              onPressed: onToggle,
-              icon: Icon(
-                obscure ? Icons.visibility_off : Icons.visibility,
-                color: const Color(0xFF64748B),
+        _fieldShadowContainer(
+          child: TextFormField(
+            controller: controller,
+            obscureText: obscure,
+            validator: validator,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF0F172A),
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: _inputDecoration(hint).copyWith(
+              suffixIcon: IconButton(
+                onPressed: onToggle,
+                icon: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    obscure
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    color: const Color(0xFF2563EB),
+                    size: 18,
+                  ),
+                ),
               ),
             ),
           ),
@@ -574,22 +602,12 @@ class _RegisterPageState extends State<RegisterPage> {
       children: [
         _buildLabel(label),
         const SizedBox(height: 7),
-        DropdownButtonFormField<String>(
-          initialValue: value,
-          isExpanded: true,
+        StyledDropdownFormField<String>(
+          value: value,
+          hintText: hint,
           validator: (v) => v == null ? 'Wajib dipilih' : null,
-          decoration: _inputDecoration(hint),
-          hint: Text(
-            hint,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-          ),
-          items: items
-              .map(
-                (item) => DropdownMenuItem<String>(
-                  value: item,
-                  child: Text(item, overflow: TextOverflow.ellipsis),
-                ),
-              )
+          options: items
+              .map((item) => StyledDropdownOption(value: item, label: item))
               .toList(),
           onChanged: onChanged,
         ),
@@ -598,36 +616,41 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   InputDecoration _inputDecoration(String hint) {
+    return _baseFieldDecoration(hintText: hint);
+  }
+
+  InputDecoration _baseFieldDecoration({String? hintText}) {
+    const borderSide = BorderSide(color: Color(0xFFE2E8F0));
+    final radius = BorderRadius.circular(14);
     return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+      hintText: hintText,
+      hintStyle: hintText != null
+          ? const TextStyle(fontSize: 13, color: Color(0xFF94A3B8))
+          : null,
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: radius, borderSide: borderSide),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: radius,
+        borderSide: borderSide,
       ),
       disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: radius,
+        borderSide: borderSide,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFFE11D48)),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFFE11D48), width: 1.5),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     );
   }
 }

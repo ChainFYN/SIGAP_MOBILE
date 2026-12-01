@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../models/pupr_task_model.dart';
 import '../services/pupr_service.dart';
+import '../widgets/custom_dropdown.dart';
 
 class PuprFormProgresPage extends StatefulWidget {
   final PuprTaskModel task;
@@ -112,8 +113,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
     _emulsiController.text = initialMaterial(1, '35');
     _agregatController.text = initialMaterial(2, '3.0');
     _anggaranController.text = isDisposisi ? '' : widget.task.spk.paguAnggaran;
-    _targetSelesaiController.text =
-        isDisposisi ? '' : widget.task.spk.targetSelesai;
+    _targetSelesaiController.text = isDisposisi
+        ? ''
+        : widget.task.spk.targetSelesai;
 
     _fotoProgresPath = isDisposisi ? null : widget.task.fotoProgresPath;
     _fotoProgresBytes = null;
@@ -489,8 +491,9 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               ? 'Draf berhasil disimpan ke database lokal (SQLite).'
               : 'Gagal menyimpan draf lokal.',
         ),
-        backgroundColor:
-            saved ? const Color(0xFF0A1D37) : const Color(0xFFDC2626),
+        backgroundColor: saved
+            ? const Color(0xFF0A1D37)
+            : const Color(0xFFDC2626),
       ),
     );
   }
@@ -1096,40 +1099,19 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
             ),
           ),
           const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedMetode,
-            isExpanded: true,
-            hint: const Text(
-              'Pilih Metode Penanganan',
-              style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+          StyledDropdownFormField<String>(
+            value: _selectedMetode,
+            hintText: 'Pilih Metode Penanganan',
+            fontSize: 12,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
             ),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
             validator: (val) => (val == null || val.isEmpty)
                 ? 'Pilih metode penanganan terlebih dahulu'
                 : null,
-            decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF8FAFC),
-            ),
-            items: _metodeList
-                .map(
-                  (m) => DropdownMenuItem(
-                    value: m,
-                    child: Text(m, overflow: TextOverflow.ellipsis),
-                  ),
-                )
+            options: _metodeList
+                .map((m) => StyledDropdownOption(value: m, label: m))
                 .toList(),
             onChanged: _isReadOnly
                 ? null
@@ -1789,9 +1771,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
-            _hasSavedDraft
-                ? Icons.cloud_off_rounded
-                : Icons.save_outlined,
+            _hasSavedDraft ? Icons.cloud_off_rounded : Icons.save_outlined,
             size: 18,
             color: _hasSavedDraft
                 ? const Color(0xFF1D4ED8)

@@ -6,6 +6,7 @@ import '../../../models/report_model.dart';
 import '../../../services/report_service.dart';
 import 'widgets/road_damage_icon.dart';
 import '../../../services/location_nav_service.dart';
+import '../../../widgets/custom_dropdown.dart';
 
 class FormLaporanPage extends StatefulWidget {
   const FormLaporanPage({super.key});
@@ -677,30 +678,23 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                   children: [
                     _buildRequiredLabel('Kecamatan'),
                     const SizedBox(height: 6),
-                    DropdownButtonFormField<int>(
-                      key: ValueKey('warga_kec_$_draftEpoch'),
-                      initialValue: _selectedIdKecamatan,
-                      isExpanded: true,
-                      decoration: _inputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
+                    StyledDropdownFormField<int>(
+                      fieldKey: ValueKey('warga_kec_$_draftEpoch'),
+                      value: _selectedIdKecamatan,
+                      hintText: 'Pilih Kecamatan',
+                      fontSize: 12,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                      hint: const Text(
-                        'Pilih Kecamatan',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      items: _kecamatanList.map((k) {
-                        return DropdownMenuItem<int>(
-                          value: k['id_kecamatan'] as int,
-                          child: Text(
-                            k['nama_kecamatan'].toString(),
-                            style: const TextStyle(fontSize: 12),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
+                      options: _kecamatanList
+                          .map(
+                            (k) => StyledDropdownOption<int>(
+                              value: k['id_kecamatan'] as int,
+                              label: k['nama_kecamatan'].toString(),
+                            ),
+                          )
+                          .toList(),
                       onChanged: _onKecamatanChanged,
                       validator: (v) => v == null ? 'Pilih kecamatan' : null,
                     ),
@@ -728,34 +722,27 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    DropdownButtonFormField<int>(
-                      key: ValueKey(
+                    StyledDropdownFormField<int>(
+                      fieldKey: ValueKey(
                         'warga_desa_${_draftEpoch}_${_selectedIdKecamatan ?? "none"}',
                       ),
-                      initialValue: _selectedIdDesa,
-                      isExpanded: true,
-                      decoration: _inputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
+                      value: _selectedIdDesa,
+                      hintText: _selectedIdKecamatan == null
+                          ? 'Pilih Kec dulu'
+                          : 'Pilih Desa',
+                      fontSize: 12,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                      hint: Text(
-                        _selectedIdKecamatan == null
-                            ? 'Pilih Kec dulu'
-                            : 'Pilih Desa',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      items: _desaList.map((d) {
-                        return DropdownMenuItem<int>(
-                          value: d['id_desa'] as int,
-                          child: Text(
-                            d['nama_desa'].toString(),
-                            style: const TextStyle(fontSize: 12),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
+                      options: _desaList
+                          .map(
+                            (d) => StyledDropdownOption<int>(
+                              value: d['id_desa'] as int,
+                              label: d['nama_desa'].toString(),
+                            ),
+                          )
+                          .toList(),
                       onChanged: _selectedIdKecamatan == null
                           ? null
                           : _onDesaChanged,
@@ -783,34 +770,27 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
             ],
           ),
           const SizedBox(height: 6),
-          DropdownButtonFormField<int>(
-            key: ValueKey(
+          StyledDropdownFormField<int>(
+            fieldKey: ValueKey(
               'warga_jalan_${_draftEpoch}_${_selectedIdDesa ?? "none"}',
             ),
-            initialValue: _selectedIdJalan,
-            isExpanded: true,
-            decoration: _inputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+            value: _selectedIdJalan,
+            hintText: _selectedIdDesa == null
+                ? 'Pilih Desa terlebih dahulu'
+                : 'Pilih Ruas Jalan',
+            fontSize: 13,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
             ),
-            hint: Text(
-              _selectedIdDesa == null
-                  ? 'Pilih Desa terlebih dahulu'
-                  : 'Pilih Ruas Jalan',
-              style: const TextStyle(fontSize: 12),
-            ),
-            items: _jalanList.map((j) {
-              return DropdownMenuItem<int>(
-                value: j['id_jalan'] as int,
-                child: Text(
-                  j['nama_jalan'].toString(),
-                  style: const TextStyle(fontSize: 13),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            }).toList(),
+            options: _jalanList
+                .map(
+                  (j) => StyledDropdownOption<int>(
+                    value: j['id_jalan'] as int,
+                    label: j['nama_jalan'].toString(),
+                  ),
+                )
+                .toList(),
             onChanged: _selectedIdDesa == null
                 ? null
                 : (v) => setState(() => _selectedIdJalan = v),
