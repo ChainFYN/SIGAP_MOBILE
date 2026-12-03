@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/dio_client.dart';
+import 'notification_service.dart';
 
 class AuthService {
   final Dio _dio = DioClient().dio;
@@ -291,6 +292,7 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
     await prefs.remove('user_profile');
+    NotificationService.clear();
   }
 
   /// Logout dari server (di latar belakang) dan hapus sesi lokal segera

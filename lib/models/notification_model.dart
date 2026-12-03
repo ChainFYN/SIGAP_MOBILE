@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class AppNotification {
   final String id;
   final String tipe;
@@ -17,10 +19,31 @@ class AppNotification {
     required this.createdAt,
   });
 
+  AppNotification copyWith({bool? isRead}) {
+    return AppNotification(
+      id: id,
+      tipe: tipe,
+      judul: judul,
+      pesan: pesan,
+      idLaporan: idLaporan,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt,
+    );
+  }
+
   factory AppNotification.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] is Map
-        ? json['data'] as Map<String, dynamic>
-        : {};
+    Map<String, dynamic> data = {};
+    final rawData = json['data'];
+    if (rawData is Map) {
+      data = Map<String, dynamic>.from(rawData);
+    } else if (rawData is String && rawData.trim().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(rawData);
+        if (decoded is Map) {
+          data = Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {}
+    }
 
     DateTime dt;
     if (json['created_at'] != null) {
@@ -29,15 +52,46 @@ class AppNotification {
       dt = DateTime.now();
     }
 
+    final rawIdLaporan =
+        data['id_laporan'] ??
+        data['laporan_id'] ??
+        data['report_id'] ??
+        json['id_laporan'] ??
+        json['laporan_id'];
+
+    final isReadValue =
+        json['read_at'] != null ||
+        json['is_read'] == true ||
+        json['is_read'] == 1;
+
     return AppNotification(
       id: json['id']?.toString() ?? '',
-      tipe: data['tipe']?.toString() ?? 'info',
-      judul: data['judul']?.toString() ?? 'Pemberitahuan',
-      pesan: data['pesan']?.toString() ?? '',
-      idLaporan: data['id_laporan'] is int
-          ? data['id_laporan']
-          : int.tryParse(data['id_laporan']?.toString() ?? ''),
-      isRead: json['read_at'] != null,
+      tipe:
+          (data['tipe'] ??
+                  data['type'] ??
+                  json['tipe'] ??
+                  json['type'] ??
+                  'info')
+              .toString(),
+      judul:
+          (data['judul'] ??
+                  data['title'] ??
+                  json['judul'] ??
+                  json['title'] ??
+                  'Pemberitahuan')
+              .toString(),
+      pesan:
+          (data['pesan'] ??
+                  data['message'] ??
+                  data['body'] ??
+                  json['pesan'] ??
+                  json['message'] ??
+                  '')
+              .toString(),
+      idLaporan: rawIdLaporan is int
+          ? rawIdLaporan
+          : int.tryParse(rawIdLaporan?.toString() ?? ''),
+      isRead: isReadValue,
       createdAt: dt,
     );
   }

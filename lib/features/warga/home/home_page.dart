@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../models/report_model.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/notification_service.dart';
 import '../../../services/report_service.dart';
 import '../laporan/form_laporan_page.dart';
 import '../riwayat/detail_tiket_page.dart';
 import '../riwayat/riwayat_page.dart';
 import '../../auth/login/login_page.dart';
+import 'widgets/warga_notification_sheet.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -14,10 +17,16 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   String _riwayatFilter = 'Semua Status Laporan';
   final _reportService = ReportService();
+  final _notifService = NotificationService();
+
+  Timer? _notificationPollingTimer;
+  int _lastKnownUnreadCount = 0;
+  bool _hasSyncedNotificationsOnce = false;
+  bool _isNotificationSheetOpen = false;
 
   String _userName = 'Pengguna';
   String _userEmail = 'warga@sigap.id';
@@ -25,9 +34,27 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadUserProfile();
-    // Ambil laporan terbaru dari Laravel saat Beranda dibuka
-    _reportService.fetchReports();
+    _syncNotificationsAndReports();
+    _notificationPollingTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _syncNotificationsAndReports(announceNew: true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _notificationPollingTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncNotificationsAndReports(announceNew: true);
+    }
   }
 
   void _applyProfile(Map<String, dynamic>? profile) {
@@ -65,11 +92,73 @@ class _HomePageState extends State<HomePage> {
     _applyProfile(fresh);
   }
 
-  Future<void> _refreshBeranda() async {
+  Future<void> _syncNotificationsAndReports({bool announceNew = false}) async {
     await Future.wait([
-      _reportService.fetchReports(), // sama seperti yang dipakai Riwayat
-      _loadUserProfile(),
+      _notifService.fetchNotifications(),
+      _reportService.fetchReports(),
     ]);
+    if (!mounted) return;
+
+    final currentUnread = NotificationService.unreadCountNotifier.value;
+    if (announceNew &&
+        _hasSyncedNotificationsOnce &&
+        currentUnread > _lastKnownUnreadCount &&
+        !_isNotificationSheetOpen) {
+      final latestTitle =
+          NotificationService.notificationsNotifier.value.isNotEmpty
+          ? NotificationService.notificationsNotifier.value.first.judul
+          : 'Ada pembaruan pada laporan Anda';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF1523BC),
+            content: Text(
+              latestTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            action: SnackBarAction(
+              label: 'Lihat',
+              textColor: Colors.white,
+              onPressed: _showNotificationSheet,
+            ),
+          ),
+        );
+    }
+
+    _hasSyncedNotificationsOnce = true;
+    _lastKnownUnreadCount = currentUnread;
+  }
+
+  Future<void> _refreshBeranda() async {
+    await Future.wait([_syncNotificationsAndReports(), _loadUserProfile()]);
+  }
+
+  void _showNotificationSheet() {
+    if (_isNotificationSheetOpen) return;
+    _isNotificationSheetOpen = true;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => WargaNotificationSheet(
+        onOpenRiwayat: () {
+          if (!mounted) return;
+          setState(() {
+            _riwayatFilter = 'Semua Status Laporan';
+            _selectedIndex = 2;
+          });
+        },
+      ),
+    ).whenComplete(() {
+      _isNotificationSheetOpen = false;
+      _lastKnownUnreadCount = NotificationService.unreadCountNotifier.value;
+    });
   }
 
   @override
@@ -355,6 +444,7 @@ class _HomePageState extends State<HomePage> {
             _selectedIndex = 0;
           }
         });
+        _syncNotificationsAndReports();
       }
       return;
     }
@@ -364,6 +454,9 @@ class _HomePageState extends State<HomePage> {
       }
       _selectedIndex = index;
     });
+    if (index == 0) {
+      _syncNotificationsAndReports();
+    }
   }
 
   Widget _buildNavItem(
@@ -456,37 +549,68 @@ class _HomePageState extends State<HomePage> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Stack(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
+                  ValueListenableBuilder<int>(
+                    valueListenable: NotificationService.unreadCountNotifier,
+                    builder: (context, unreadCount, _) {
+                      return GestureDetector(
+                        onTap: _showNotificationSheet,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.notifications_outlined,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                            if (unreadCount > 0)
+                              Positioned(
+                                top: -2,
+                                right: -2,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFF101B93),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      unreadCount > 99 ? '99+' : '$unreadCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                        child: const Icon(
-                          Icons.notifications_outlined,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                      Positioned(
-                        top: 9,
-                        right: 9,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFF59E0B),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                   const SizedBox(width: 10),
                   GestureDetector(
