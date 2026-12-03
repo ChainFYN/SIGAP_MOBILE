@@ -46,9 +46,22 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   bool get _isReadOnly =>
       widget.task.statusTugas == 'selesai' ||
       widget.task.statusBast == 'DIVERIFIKASI' ||
-      widget.task.statusBast == 'MENUNGGU_VERIFIKASI';
+      (widget.task.statusBast == 'MENUNGGU_VERIFIKASI' &&
+          widget.task.progresPersen >= 100);
 
   bool get _isRevision => widget.task.statusBast == 'DITOLAK';
+
+  bool get _showKecamatanDecision {
+    final statusBast = widget.task.statusBast?.trim().toUpperCase();
+    if (widget.task.statusTugas == 'selesai' || statusBast == 'DIVERIFIKASI') {
+      return true;
+    }
+    if (statusBast == 'DITOLAK') {
+      return true;
+    }
+    return statusBast == 'MENUNGGU_VERIFIKASI' &&
+        widget.task.progresPersen >= 100;
+  }
 
   final List<String> _metodeList = [
     'Deep Patching & Hotmix Overlay',
@@ -596,8 +609,7 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                       ],
 
                       // 6. Pesan Verifikasi Kecamatan (ACC / Tolak / Menunggu) sebelum tombol submit
-                      if (widget.task.statusTugas == 'selesai' ||
-                          widget.task.statusBast != null) ...[
+                      if (_showKecamatanDecision) ...[
                         _buildKecamatanDecisionSection(compact: compact),
                         const SizedBox(height: 12),
                       ],
@@ -646,7 +658,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
               final isBastPending =
                   !isBastAcc &&
                   !isBastRejected &&
-                  widget.task.statusBast == 'MENUNGGU_VERIFIKASI';
+                  widget.task.statusBast == 'MENUNGGU_VERIFIKASI' &&
+                  widget.task.progresPersen >= 100;
               final bgColor = isBastRejected
                   ? const Color(0xFFFEE2E2)
                   : isBastAcc
@@ -1162,39 +1175,16 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           const SizedBox(height: 16),
 
           // Realisasi Material Terpakai Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'REALISASI MATERIAL TERPAKAI',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF64748B),
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'Input Mandor Lapangan',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFD97706),
-                  ),
-                ),
-              ),
-            ],
+          const Text(
+            'REALISASI MATERIAL TERPAKAI',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.4,
+            ),
           ),
           const SizedBox(height: 10),
 
@@ -1202,9 +1192,6 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           _buildMaterialInputItem(
             icon: Icons.local_shipping_outlined,
             title: 'Aspal Hotmix Laston AC-WC',
-            subtitle: widget.task.materials.isNotEmpty
-                ? widget.task.materials[0].rencanaSpk
-                : 'Rencana SPK: 3.2 Ton',
             controller: _aspalController,
             unit: 'Ton',
             compact: compact,
@@ -1215,9 +1202,6 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           _buildMaterialInputItem(
             icon: Icons.water_drop_outlined,
             title: 'Emulsi Tack Coat CRS-1',
-            subtitle: widget.task.materials.length > 1
-                ? widget.task.materials[1].rencanaSpk
-                : 'Rencana SPK: 40 Liter',
             controller: _emulsiController,
             unit: 'Liter',
             compact: compact,
@@ -1228,9 +1212,6 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           _buildMaterialInputItem(
             icon: Icons.terrain_outlined,
             title: 'Lapis Pondasi Agregat Kelas A',
-            subtitle: widget.task.materials.length > 2
-                ? widget.task.materials[2].rencanaSpk
-                : 'Rencana SPK: 3.0 M³',
             controller: _agregatController,
             unit: 'M³',
             compact: compact,
@@ -1238,40 +1219,17 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
 
           const SizedBox(height: 16),
 
-          // Estimasi Anggaran & Target Selesai (Diisi Mandor Lapangan)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'ESTIMASI ANGGARAN & TARGET',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF64748B),
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'Input Mandor Lapangan',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFD97706),
-                  ),
-                ),
-              ),
-            ],
+          // Estimasi Anggaran & Target Selesai
+          const Text(
+            'ESTIMASI ANGGARAN & TARGET',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.4,
+            ),
           ),
           const SizedBox(height: 10),
 
@@ -1398,7 +1356,6 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   Widget _buildMaterialInputItem({
     required IconData icon,
     required String title,
-    required String subtitle,
     required TextEditingController controller,
     required String unit,
     bool compact = false,
@@ -1415,29 +1372,15 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
           Icon(icon, size: 18, color: const Color(0xFF64748B)),
           SizedBox(width: compact ? 8 : 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0F172A),
+              ),
             ),
           ),
           const SizedBox(width: 6),
@@ -1841,7 +1784,8 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
   // === 6. PESAN VERIFIKASI KECAMATAN (ACC / TOLAK) ===
   Widget _buildKecamatanDecisionSection({bool compact = false}) {
     final statusBast = widget.task.statusBast ?? 'MENUNGGU_VERIFIKASI';
-    final isAcc = statusBast == 'DIVERIFIKASI';
+    final isAcc =
+        widget.task.statusTugas == 'selesai' || statusBast == 'DIVERIFIKASI';
     final isRejected = statusBast == 'DITOLAK';
 
     final Color bgColor = isRejected

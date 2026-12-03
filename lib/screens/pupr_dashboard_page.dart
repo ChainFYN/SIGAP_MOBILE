@@ -1163,7 +1163,8 @@ class _PuprDashboardPageState extends State<PuprDashboardPage>
     final isBastPending =
         !isBastAcc &&
         !isBastRejected &&
-        task.statusBast == 'MENUNGGU_VERIFIKASI';
+        task.statusBast == 'MENUNGGU_VERIFIKASI' &&
+        task.progresPersen >= 100;
 
     final Color topAccentColor = isBastRejected
         ? const Color(0xFFDC2626)

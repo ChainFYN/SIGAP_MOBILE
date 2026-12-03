@@ -186,7 +186,13 @@ class PuprTaskModel {
 
   factory PuprTaskModel.fromJson(Map<String, dynamic> json) {
     final progres = (json['progres_persen'] as num?)?.toInt() ?? 0;
-    final rawStatusBast = json['status_bast']?.toString();
+    final rawStatusBastValue = json['status_bast']?.toString().trim();
+    final String? rawStatusBast =
+        (rawStatusBastValue == null ||
+            rawStatusBastValue.isEmpty ||
+            rawStatusBastValue.toLowerCase() == 'menunggu')
+        ? null
+        : rawStatusBastValue.toUpperCase();
     final rawStatusTugas = json['status_tugas']?.toString();
 
     final String resolvedStatusTugas;
