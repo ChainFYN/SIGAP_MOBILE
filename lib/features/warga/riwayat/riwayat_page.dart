@@ -891,20 +891,34 @@ class _RiwayatPageState extends State<RiwayatPage> {
                 '${report.kodeTiket.replaceFirst(RegExp(r'^#+\s*'), '')} • ${dateFormat.format(report.createdAt)}',
                 style: TextStyle(color: Colors.grey[600], fontSize: 12),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  report.status ?? 'Dilaporkan',
-                  style: TextStyle(
-                    color: Colors.blue[800],
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+              Builder(
+                builder: (context) {
+                  final statusText = report.status ?? 'Dilaporkan';
+                  final normalized = _normalizeFilter(statusText);
+                  final statusColor = _filterDotColor(normalized);
+
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      statusText,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),

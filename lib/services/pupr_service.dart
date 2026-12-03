@@ -42,13 +42,54 @@ class PuprService {
   }
 
   /// Mengambil daftar tugas dari Laravel (GET /api/pupr/tasks)
+  // Future<List<PuprTaskModel>> fetchTasks() async {
+  //   await loadDraftIds();
+  //   try {
+  //     final response = await _dio.get(ApiConstants.puprTasks);
+  //     if (response.data['success'] == true) {
+  //       final List raw = response.data['data'] ?? [];
+  //       final list = raw.map((item) => PuprTaskModel.fromJson(item)).toList();
+  //       tasksNotifier.value = list;
+  //       return list;
+  //     }
+  //     return tasksNotifier.value;
+  //   } catch (e) {
+  //     debugPrint('Error fetchTasks: $e');
+  //     return tasksNotifier.value;
+  //   }
+  // }
+
   Future<List<PuprTaskModel>> fetchTasks() async {
     await loadDraftIds();
     try {
       final response = await _dio.get(ApiConstants.puprTasks);
       if (response.data['success'] == true) {
         final List raw = response.data['data'] ?? [];
-        final list = raw.map((item) => PuprTaskModel.fromJson(item)).toList();
+        final baseHost = ApiConstants.baseUrl.replaceFirst(
+          RegExp(r'/api/?$'),
+          '',
+        );
+
+        final list = raw.map((item) {
+          final map = Map<String, dynamic>.from(item as Map);
+          final rawFoto =
+              (map['foto_awal_url'] ?? map['foto_url'] ?? map['foto'] ?? '')
+                  .toString()
+                  .trim();
+
+          if (rawFoto.isNotEmpty &&
+              !rawFoto.startsWith('http://') &&
+              !rawFoto.startsWith('https://')) {
+            final cleanPath = rawFoto.replaceFirst(RegExp(r'^/+'), '');
+            final storagePath = cleanPath.startsWith('storage/')
+                ? cleanPath
+                : 'storage/$cleanPath';
+            map['foto_awal_url'] = '$baseHost/$storagePath';
+          }
+
+          return PuprTaskModel.fromJson(map);
+        }).toList();
+
         tasksNotifier.value = list;
         return list;
       }
@@ -115,9 +156,7 @@ class PuprService {
         'catatan': catatan,
         'metode_penanganan': metodePenanganan,
         'volume_kerusakan': volumeKerusakan,
-        'materials_json': jsonEncode(
-          materials.map((m) => m.toJson()).toList(),
-        ),
+        'materials_json': jsonEncode(materials.map((m) => m.toJson()).toList()),
         'estimasi_anggaran': estimasiAnggaran,
         'target_selesai': targetSelesai,
         'foto_progres_path': fotoProgresPath,
@@ -256,10 +295,9 @@ class PuprService {
       };
 
       if (fotoProgresBytes != null && fotoProgresBytes.isNotEmpty) {
-        final fileName =
-            (fotoProgresPath != null && fotoProgresPath.isNotEmpty)
-                ? fotoProgresPath.split('/').last.split('\\').last
-                : 'foto_progres_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final fileName = (fotoProgresPath != null && fotoProgresPath.isNotEmpty)
+            ? fotoProgresPath.split('/').last.split('\\').last
+            : 'foto_progres_${DateTime.now().millisecondsSinceEpoch}.jpg';
         mapData['foto_progres'] = MultipartFile.fromBytes(
           fotoProgresBytes,
           filename: fileName,

@@ -65,6 +65,13 @@ class _HomePageState extends State<HomePage> {
     _applyProfile(fresh);
   }
 
+  Future<void> _refreshBeranda() async {
+    await Future.wait([
+      _reportService.fetchReports(), // sama seperti yang dipakai Riwayat
+      _loadUserProfile(),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -73,6 +80,84 @@ class _HomePageState extends State<HomePage> {
       bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
+
+  // Widget _getBody() {
+  //   switch (_selectedIndex) {
+  //     case 0:
+  //       return Column(
+  //         children: [
+  //           _buildHomeHeader(),
+  //           Expanded(
+  //             child: LayoutBuilder(
+  //               builder: (context, constraints) {
+  //                 final mobileWidth = constraints.maxWidth;
+  //                 final maxContentWidth = mobileWidth > 520
+  //                     ? 520.0
+  //                     : mobileWidth;
+  //                 final horizontalPadding = mobileWidth < 340 ? 12.0 : 16.0;
+
+  //                 return Center(
+  //                   child: ConstrainedBox(
+  //                     constraints: BoxConstraints(maxWidth: maxContentWidth),
+  //                     child: SingleChildScrollView(
+  //                       physics: const BouncingScrollPhysics(),
+  //                       padding: EdgeInsets.fromLTRB(
+  //                         horizontalPadding,
+  //                         16,
+  //                         horizontalPadding,
+  //                         28,
+  //                       ),
+  //                       child: Column(
+  //                         crossAxisAlignment: CrossAxisAlignment.start,
+  //                         children: [
+  //                           _buildGreetingSection(),
+  //                           const SizedBox(height: 20),
+  //                           _buildStatusHeader(),
+  //                           SizedBox(
+  //                             height: (mobileWidth * 0.02).clamp(6.0, 10.0),
+  //                           ),
+  //                           ValueListenableBuilder<List<ReportModel>>(
+  //                             valueListenable: ReportService.reportsNotifier,
+  //                             builder: (context, reports, _) =>
+  //                                 _buildStatusGrid(),
+  //                           ),
+  //                           const SizedBox(height: 18),
+  //                           _buildWorkflowTimeline(),
+  //                           ValueListenableBuilder<List<ReportModel>>(
+  //                             valueListenable: ReportService.reportsNotifier,
+  //                             builder: (context, reports, child) {
+  //                               if (reports.isEmpty) {
+  //                                 return const SizedBox.shrink();
+  //                               }
+  //                               return Column(
+  //                                 children: [
+  //                                   const SizedBox(height: 18),
+  //                                   _buildRecentReports(),
+  //                                 ],
+  //                               );
+  //                             },
+  //                           ),
+  //                         ],
+  //                       ),
+  //                     ),
+  //                   ),
+  //                 );
+  //               },
+  //             ),
+  //           ),
+  //         ],
+  //       );
+  //     case 2:
+  //       return RiwayatPage(
+  //         initialFilter: _riwayatFilter,
+  //         onProfileTap: _showAccountPopup,
+  //       );
+  //     case 3:
+  //       return const Center(child: Text('Halaman Profil'));
+  //     default:
+  //       return const SizedBox.shrink();
+  //   }
+  // }
 
   Widget _getBody() {
     switch (_selectedIndex) {
@@ -92,45 +177,50 @@ class _HomePageState extends State<HomePage> {
                   return Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: maxContentWidth),
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPadding,
-                          16,
-                          horizontalPadding,
-                          28,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildGreetingSection(),
-                            const SizedBox(height: 20),
-                            _buildStatusHeader(),
-                            SizedBox(
-                              height: (mobileWidth * 0.02).clamp(6.0, 10.0),
-                            ),
-                            ValueListenableBuilder<List<ReportModel>>(
-                              valueListenable: ReportService.reportsNotifier,
-                              builder: (context, reports, _) =>
-                                  _buildStatusGrid(),
-                            ),
-                            const SizedBox(height: 18),
-                            _buildWorkflowTimeline(),
-                            ValueListenableBuilder<List<ReportModel>>(
-                              valueListenable: ReportService.reportsNotifier,
-                              builder: (context, reports, child) {
-                                if (reports.isEmpty) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Column(
-                                  children: [
-                                    const SizedBox(height: 18),
-                                    _buildRecentReports(),
-                                  ],
-                                );
-                              },
-                            ),
-                          ],
+                      child: RefreshIndicator(
+                        onRefresh: _refreshBeranda,
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            16,
+                            horizontalPadding,
+                            28,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildGreetingSection(),
+                              const SizedBox(height: 20),
+                              _buildStatusHeader(),
+                              SizedBox(
+                                height: (mobileWidth * 0.02).clamp(6.0, 10.0),
+                              ),
+                              ValueListenableBuilder<List<ReportModel>>(
+                                valueListenable: ReportService.reportsNotifier,
+                                builder: (context, reports, _) =>
+                                    _buildStatusGrid(),
+                              ),
+                              const SizedBox(height: 18),
+                              _buildWorkflowTimeline(),
+                              ValueListenableBuilder<List<ReportModel>>(
+                                valueListenable: ReportService.reportsNotifier,
+                                builder: (context, reports, child) {
+                                  if (reports.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Column(
+                                    children: [
+                                      const SizedBox(height: 18),
+                                      _buildRecentReports(),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -599,7 +689,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildStatusGrid() {
     final reports = ReportService.reports;
     final totalDiajukan = ReportService.totalSubmitted;
-    final totalMenunggu = ReportService.totalWaiting;
+    final totalMenunggu = ReportService.totalProcessed;
     final totalSelesai = reports.where((r) {
       final status = (r.status ?? '').toLowerCase();
       return status.contains('selesai') ||
@@ -932,6 +1022,10 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 12),
         ...ReportService.reports.map((report) {
+          final statusLower = (report.status ?? '').toLowerCase();
+          final isRejected =
+              statusLower.contains('tolak') || statusLower.contains('reject');
+
           return InkWell(
             onTap: () {
               Navigator.push(
@@ -948,7 +1042,11 @@ class _HomePageState extends State<HomePage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                  color: isRejected
+                      ? const Color(0xFFFECACA)
+                      : const Color(0xFFE2E8F0),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -972,15 +1070,19 @@ class _HomePageState extends State<HomePage> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
+                          color: isRejected
+                              ? const Color(0xFFFEE2E2)
+                              : const Color(0xFFFFF7ED),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          report.tingkatBahaya,
-                          style: const TextStyle(
+                          isRejected ? 'Ditolak' : report.tingkatBahaya,
+                          style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFEA580C),
+                            color: isRejected
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFFEA580C),
                           ),
                         ),
                       ),
@@ -1008,49 +1110,69 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.timeline_rounded,
-                        size: 16,
-                        color: Color(0xFF64748B),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'Progres Fisik Lapangan',
-                        style: TextStyle(
-                          fontSize: 11,
+                  if (!isRejected) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.timeline_rounded,
+                          size: 16,
                           color: Color(0xFF64748B),
                         ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${report.progresPersen}%',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF64748B),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'Progres Fisik Lapangan',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: report.progresPersen / 100,
-                      minHeight: 7,
-                      backgroundColor: const Color(0xFFE2E8F0),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        report.progresPersen >= 100
-                            ? const Color(0xFF10B981) // Hijau jika 100%
-                            : const Color(
-                                0xFF2563EB,
-                              ), // Biru jika sedang proses
+                        const Spacer(),
+                        Text(
+                          '${report.progresPersen}%',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: (report.progresPersen / 100).clamp(0.0, 1.0),
+                        minHeight: 7,
+                        backgroundColor: const Color(0xFFE2E8F0),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          report.progresPersen >= 100
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFF2563EB),
+                        ),
                       ),
                     ),
-                  ),
+                  ] else ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: const [
+                        Icon(
+                          Icons.cancel_outlined,
+                          size: 15,
+                          color: Color(0xFFDC2626),
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Laporan ditolak — tidak ada progres penanganan',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

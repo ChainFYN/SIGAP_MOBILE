@@ -1700,47 +1700,75 @@ class _PuprFormProgresPageState extends State<PuprFormProgresPage> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Container(
-                      height: 125,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE2E8F0),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
-                      ),
-                      child: Stack(
-                        children: [
-                          Center(
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              size: 36,
-                              color: Colors.grey.shade500,
-                            ),
+                    Builder(
+                      builder: (_) {
+                        final fotoUrl = widget.task.fotoAwalUrl.trim();
+                        final hasFoto =
+                            fotoUrl.isNotEmpty &&
+                            !fotoUrl.startsWith('assets/');
+
+                        return Container(
+                          height: 125,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE2E8F0),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFCBD5E1)),
                           ),
-                          Positioned(
-                            bottom: 6,
-                            left: 6,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0A1D37),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'Awal (Warga)',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (hasFoto)
+                                  Image.network(
+                                    fotoUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          size: 36,
+                                          color: Colors.grey.shade500,
+                                        ),
+                                      );
+                                    },
+                                  )
+                                else
+                                  Center(
+                                    child: Icon(
+                                      Icons.image_not_supported_outlined,
+                                      size: 36,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                  ),
+                                Positioned(
+                                  bottom: 6,
+                                  left: 6,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0A1D37),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'Awal (Warga)',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),

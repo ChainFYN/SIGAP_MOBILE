@@ -28,22 +28,21 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
-  bool _isLoadingDesa = false;
+  // bool _isLoadingDesa = false;
 
   // Master data
-  List<Map<String, dynamic>> _kecamatanList = [];
-  List<Map<String, dynamic>> _desaList = [];
+  // List<Map<String, dynamic>> _kecamatanList = [];
+  // List<Map<String, dynamic>> _desaList = [];
 
-  int? _selectedIdKecamatan;
-  int? _selectedIdDesa;
-  String? _selectedKecamatan;
+  // int? _selectedIdKecamatan;
+  // int? _selectedIdDesa;
+  // String? _selectedKecamatan;
 
   @override
-  void initState() {
-    super.initState();
-    _loadKecamatan();
-  }
-
+  // void initState() {
+  //   super.initState();
+  //   _loadKecamatan();
+  // }
   @override
   void dispose() {
     _nikController.dispose();
@@ -55,43 +54,43 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  Future<void> _loadKecamatan() async {
-    final data = await _reportService.getKecamatan();
-    if (mounted) {
-      setState(() => _kecamatanList = data);
-    }
-  }
+  // Future<void> _loadKecamatan() async {
+  //   final data = await _reportService.getKecamatan();
+  //   if (mounted) {
+  //     setState(() => _kecamatanList = data);
+  //   }
+  // }
 
-  Future<void> _onKecamatanChanged(int? idKecamatan) async {
-    if (idKecamatan == null) return;
-    setState(() {
-      _selectedIdKecamatan = idKecamatan;
-      _selectedIdDesa = null;
-      _desaList = [];
-      _isLoadingDesa = true;
-    });
+  // Future<void> _onKecamatanChanged(int? idKecamatan) async {
+  //   if (idKecamatan == null) return;
+  //   setState(() {
+  //     _selectedIdKecamatan = idKecamatan;
+  //     _selectedIdDesa = null;
+  //     _desaList = [];
+  //     _isLoadingDesa = true;
+  //   });
 
-    final data = await _reportService.getDesa(idKecamatan);
-    if (mounted) {
-      setState(() {
-        _desaList = data;
-        _isLoadingDesa = false;
-      });
-    }
-  }
+  //   final data = await _reportService.getDesa(idKecamatan);
+  //   if (mounted) {
+  //     setState(() {
+  //       _desaList = data;
+  //       _isLoadingDesa = false;
+  //     });
+  //   }
+  // }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedIdDesa == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Silakan pilih Desa domisili Anda'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
+    // if (_selectedIdDesa == null) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(
+    //       content: Text('Silakan pilih Desa domisili Anda'),
+    //       backgroundColor: Colors.red,
+    //     ),
+    //   );
+    //   return;
+    // }
 
     setState(() => _isLoading = true);
 
@@ -106,7 +105,7 @@ class _RegisterPageState extends State<RegisterPage> {
       telepon: phoneFormatted,
       password: _passwordController.text,
       passwordConfirmation: _confirmPasswordController.text,
-      idDesa: _selectedIdDesa!,
+      // idDesa: _selectedIdDesa!,
     );
 
     if (!mounted) return;
@@ -283,67 +282,66 @@ class _RegisterPageState extends State<RegisterPage> {
                 },
               ),
             ),
-            const SizedBox(height: 14),
-            _buildResponsiveRow(
-              left: _buildDropdownItem(
-                label: 'Kecamatan Domisili',
-                hint: 'Pilih Kecamatan',
-                value: _selectedKecamatan,
-                items: _kecamatanList
-                    .map((k) => k['nama_kecamatan'].toString())
-                    .toList(),
-                onChanged: (value) {
-                  if (value == null) return;
-                  final kecamatan = _kecamatanList.firstWhere(
-                    (k) => k['nama_kecamatan'].toString() == value,
-                    orElse: () => {},
-                  );
-                  if (kecamatan.isEmpty) return;
+            // const SizedBox(height: 14),
+            // _buildResponsiveRow(
+            //   left: _buildDropdownItem(
+            //     label: 'Kecamatan Domisili',
+            //     hint: 'Pilih Kecamatan',
+            //     value: _selectedKecamatan,
+            //     items: _kecamatanList
+            //         .map((k) => k['nama_kecamatan'].toString())
+            //         .toList(),
+            //     onChanged: (value) {
+            //       if (value == null) return;
+            //       final kecamatan = _kecamatanList.firstWhere(
+            //         (k) => k['nama_kecamatan'].toString() == value,
+            //         orElse: () => {},
+            //       );
+            //       if (kecamatan.isEmpty) return;
 
-                  setState(() => _selectedKecamatan = value);
-                  final id = int.tryParse(kecamatan['id_kecamatan'].toString());
-                  _onKecamatanChanged(id);
-                },
-              ),
-              right: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _buildLabel('Kelurahan / Desa'),
-                      if (_isLoadingDesa) ...[
-                        const SizedBox(width: 6),
-                        const SizedBox(
-                          width: 10,
-                          height: 10,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  StyledDropdownFormField<int>(
-                    value: _selectedIdDesa,
-                    hintText: _selectedIdKecamatan == null
-                        ? 'Pilih Kec dulu'
-                        : 'Pilih Desa',
-                    options: _desaList
-                        .map(
-                          (d) => StyledDropdownOption<int>(
-                            value: d['id_desa'] as int,
-                            label: d['nama_desa'].toString(),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: _selectedIdKecamatan == null
-                        ? null
-                        : (v) => setState(() => _selectedIdDesa = v),
-                    validator: (v) => v == null ? 'Wajib dipilih' : null,
-                  ),
-                ],
-              ),
-            ),
-
+            //       setState(() => _selectedKecamatan = value);
+            //       final id = int.tryParse(kecamatan['id_kecamatan'].toString());
+            //       _onKecamatanChanged(id);
+            //     },
+            //   ),
+            //   right: Column(
+            //     crossAxisAlignment: CrossAxisAlignment.start,
+            //     children: [
+            //       Row(
+            //         children: [
+            //           _buildLabel('Kelurahan / Desa'),
+            //           if (_isLoadingDesa) ...[
+            //             const SizedBox(width: 6),
+            //             const SizedBox(
+            //               width: 10,
+            //               height: 10,
+            //               child: CircularProgressIndicator(strokeWidth: 2),
+            //             ),
+            //           ],
+            //         ],
+            //       ),
+            //       const SizedBox(height: 7),
+            //       StyledDropdownFormField<int>(
+            //         value: _selectedIdDesa,
+            //         hintText: _selectedIdKecamatan == null
+            //             ? 'Pilih Kec dulu'
+            //             : 'Pilih Desa',
+            //         options: _desaList
+            //             .map(
+            //               (d) => StyledDropdownOption<int>(
+            //                 value: d['id_desa'] as int,
+            //                 label: d['nama_desa'].toString(),
+            //               ),
+            //             )
+            //             .toList(),
+            //         onChanged: _selectedIdKecamatan == null
+            //             ? null
+            //             : (v) => setState(() => _selectedIdDesa = v),
+            //         validator: (v) => v == null ? 'Wajib dipilih' : null,
+            //       ),
+            //     ],
+            //   ),
+            // ),
             const SizedBox(height: 14),
             _buildResponsiveRow(
               left: _buildPasswordItem(

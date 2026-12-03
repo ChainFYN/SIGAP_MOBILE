@@ -88,7 +88,9 @@ class AuthService {
       );
 
       final data = response.data;
-      final isSuccess = data is Map ? (data['success'] == true || response.statusCode == 200) : true;
+      final isSuccess = data is Map
+          ? (data['success'] == true || response.statusCode == 200)
+          : true;
       final message = (data is Map && data['message'] != null)
           ? data['message'].toString()
           : 'Kode OTP telah berhasil dikirim ke email Anda.';
@@ -133,7 +135,9 @@ class AuthService {
       );
 
       final data = response.data;
-      final isSuccess = data is Map ? (data['success'] == true || response.statusCode == 200) : true;
+      final isSuccess = data is Map
+          ? (data['success'] == true || response.statusCode == 200)
+          : true;
       final message = (data is Map && data['message'] != null)
           ? data['message'].toString()
           : 'Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru Anda.';
@@ -161,7 +165,8 @@ class AuthService {
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.sendTimeout) {
-      errorMessage = 'Batas waktu koneksi terlampaui (timeout). Periksa koneksi internet Anda.';
+      errorMessage =
+          'Batas waktu koneksi terlampaui (timeout). Periksa koneksi internet Anda.';
       return {'success': false, 'message': errorMessage};
     }
 
@@ -190,7 +195,9 @@ class AuthService {
 
     if (responseData is Map) {
       if (responseData['errors'] is Map) {
-        validationErrors = Map<String, dynamic>.from(responseData['errors'] as Map);
+        validationErrors = Map<String, dynamic>.from(
+          responseData['errors'] as Map,
+        );
         final firstError = validationErrors.values.firstOrNull;
         if (firstError is List && firstError.isNotEmpty) {
           errorMessage = firstError.first.toString();
@@ -217,7 +224,7 @@ class AuthService {
     required String telepon,
     required String password,
     required String passwordConfirmation,
-    required int idDesa,
+    // required int idDesa,
   }) async {
     try {
       final response = await _dio.post(
@@ -229,7 +236,7 @@ class AuthService {
           'telepon': telepon,
           'password': password,
           'password_confirmation': passwordConfirmation,
-          'id_desa': idDesa,
+          // 'id_desa': idDesa,
         },
       );
 

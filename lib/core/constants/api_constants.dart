@@ -8,8 +8,10 @@ class ApiConstants {
   // Endpoint Auth
   static const String login = '$baseUrl/login';
   static const String register = '$baseUrl/register';
-  static const String sendForgotPasswordOtp = '$baseUrl/auth/forgot-password/send-otp';
-  static const String resetForgotPassword = '$baseUrl/auth/forgot-password/reset';
+  static const String sendForgotPasswordOtp =
+      '$baseUrl/auth/forgot-password/send-otp';
+  static const String resetForgotPassword =
+      '$baseUrl/auth/forgot-password/reset';
 
   // Endpoint PUPR Lapangan
   static const String puprTasks = '$baseUrl/pupr/tasks';
