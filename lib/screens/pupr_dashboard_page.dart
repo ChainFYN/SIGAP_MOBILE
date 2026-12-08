@@ -9,6 +9,7 @@ import 'pupr_form_progres_page.dart';
 import '../features/auth/login/login_page.dart';
 import '../widgets/custom_dropdown.dart';
 import 'widgets/pupr_notification_sheet.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PuprDashboardPage extends StatefulWidget {
   const PuprDashboardPage({super.key});
@@ -49,6 +50,7 @@ class _PuprDashboardPageState extends State<PuprDashboardPage>
     WidgetsBinding.instance.addObserver(this);
     _loadSavedProfile();
     _loadTasks(); // <-- Panggil data dari Laravel saat pertama dibuka
+    _syncNotificationsAndTasks();
     _notificationPollingTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) => _syncNotificationsAndTasks(announceNew: true),
@@ -266,17 +268,48 @@ class _PuprDashboardPageState extends State<PuprDashboardPage>
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Membuka Turn-by-Turn Navigasi (${LocationNavService.getNavigationUri(task.targetLat, task.targetLng)})',
-                        ),
-                        backgroundColor: const Color(0xFF0A1D37),
-                        duration: const Duration(seconds: 3),
-                      ),
+
+                    final label = Uri.encodeComponent(task.judul);
+                    final Uri geoUri = Uri.parse(
+                      'geo:${task.targetLat},${task.targetLng}?q=${task.targetLat},${task.targetLng}($label)',
                     );
+                    final Uri fallbackWebUri = Uri.parse(
+                      'https://www.google.com/maps/search/?api=1&query=${task.targetLat},${task.targetLng}',
+                    );
+
+                    bool launched = false;
+                    try {
+                      launched = await launchUrl(
+                        geoUri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    } catch (_) {
+                      launched = false;
+                    }
+
+                    if (!launched) {
+                      try {
+                        launched = await launchUrl(
+                          fallbackWebUri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      } catch (_) {
+                        launched = false;
+                      }
+                    }
+
+                    if (!launched && mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Gagal membuka Google Maps. Pastikan aplikasi Maps atau browser terpasang.',
+                          ),
+                          backgroundColor: Color(0xFFDC2626),
+                        ),
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2563EB),
